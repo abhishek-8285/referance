@@ -1,0 +1,761 @@
+# Golang Senior Backend Developer — Top 100 Interview Questions & Answers
+
+This handbook compiles the top 100 Go interview questions, organized by topic. Each question is answered with core concepts, runtime/compiler internals, idiomatic code examples, and interview pro-tips to help you demonstrate production-grade expertise.
+
+---
+
+## Table of Contents
+1. [Section 1: Go Language Basics & Syntax (1–15)](#section-1-go-language-basics--syntax-115)
+2. [Section 2: Data Structures — Arrays, Slices & Maps (16–30)](#section-2-data-structures--arrays-slices--maps-1630)
+3. [Section 3: Structs, Pointers & Memory Layout (31–45)](#section-3-structs-pointers--memory-layout-3145)
+4. [Section 4: Interfaces & Type System (46–55)](#section-4-interfaces--type-system-4655)
+5. [Section 5: Concurrency — Goroutines & Channels (56–70)](#section-5-concurrency--goroutines--channels-5670)
+6. [Section 6: Concurrency Primitives & Memory Model (71–80)](#section-6-concurrency-primitives--memory-model-7180)
+7. [Section 7: Context & Error Handling (81–90)](#section-7-context--error-handling-8190)
+8. [Section 8: Compiler Internals, Memory Management & GC (91–100)](#section-8-compiler-internals-memory-management--gc-91100)
+
+---
+
+## Section 1: Go Language Basics & Syntax (1–15)
+
+### 1. What are the zero values of basic types in Go?
+*   **Core Concept**: In Go, variables are never left uninitialized. If declared without an explicit value, they are automatically initialized to their type's "zero value".
+*   **Internals**: The Go compiler ensures that memory allocated for variables is cleared (zeroed out) upon allocation.
+*   **Values**:
+    *   Numeric types (`int`, `float64`, etc.): `0` / `0.0`
+    *   Booleans: `false`
+    *   Strings: `""` (empty string, represented internally as a slice header with length 0 and nil pointer)
+    *   Pointers, Functions, Interfaces, Slices, Channels, Maps: `nil`
+    *   Structs: A struct with all its fields set to their respective zero values.
+
+### 2. What is `iota` and how is it used?
+*   **Core Concept**: `iota` is a predeclared identifier that represents successive untyped integer constants. It is reset to `0` whenever the reserved word `const` appears in the source and increments after each ConstSpec.
+*   **Code Example**:
+    ```go
+    const (
+        Low = iota // 0
+        Medium     // 1
+        High       // 2
+    )
+    // Bitmasking example
+    const (
+        ReadPermission = 1 << iota // 1 (0001)
+        WritePermission            // 2 (0010)
+        ExecutePermission          // 4 (0100)
+    )
+    ```
+*   **Interview Pro-Tip**: Mention that using `_` can skip values (e.g., `_ = iota`), and `iota` values can be modified using expressions like `iota * 10`.
+
+### 3. How do constants differ from variables in Go?
+*   **Core Concept**: Constants are expressions evaluated at compile time and must be assignable to a basic type (boolean, numeric, or string). Variables are storage locations allocated at runtime.
+*   **Internals**: Go constants can be typed or untyped. Untyped constants have no manifest type and act like literal values, allowing for flexible arithmetic without explicit casting.
+*   **Interview Pro-Tip**: Constants do not reside at a specific memory address; thus, you cannot take the address of a constant (`&myConst` will fail to compile).
+
+### 4. What is the difference between `var` and `:=` declarations?
+*   **Core Concept**: `var` is the standard declaration keyword that can be used at both package level and local function block levels. `:=` is the short declaration syntax, usable only inside functions.
+*   **Key Differences**:
+    *   `:=` performs type inference and requires that at least one of the variables on the left-hand side is new.
+    *   `var` is used to declare variables with an explicit type, or when initializing zero values.
+*   **Interview Pro-Tip**: Explain variable shadowing. If you use `:=` in an inner block with a variable name that exists in the outer block, it declares a *new* variable, leaving the outer one unchanged, which is a common source of bugs.
+
+### 5. How does Go handle type conversion? Is there implicit conversion?
+*   **Core Concept**: Go does not perform *any* implicit type conversion (coercion), even between identical underlying types or different numeric precisions (e.g., `int32` to `int64`).
+*   **Code Example**:
+    ```go
+    var a int32 = 42
+    var b int64 = int64(a) // Explicit conversion required
+    ```
+*   **Interview Pro-Tip**: Point out that named types (e.g., `type MyInt int`) require explicit conversion to their base types, preventing logical mix-ups in domain modeling.
+
+### 6. Explain the difference between `new()` and `make()`.
+*   **Core Concept**: `new()` allocates zeroed memory, while `make()` allocates and initializes slices, maps, and channels.
+*   **Comparison**:
+    | Feature | `new(T)` | `make(T, args)` |
+    | :--- | :--- | :--- |
+    | **Target Types** | Any type | Slices, Maps, Channels |
+    | **Returns** | Pointer to zeroed type `*T` | Initialized value of type `T` |
+    | **Internals** | Allocates zero-filled memory | Allocates and sets up runtime headers |
+
+### 7. What is string immutability in Go and how does it affect memory?
+*   **Core Concept**: In Go, strings are immutable. Once created, their characters cannot be modified.
+*   **Internals**: A string is a 2-word header: a pointer to a read-only backing byte array and a length. Modifying a string creates a new string header pointing to a new or shared memory slice.
+*   **Interview Pro-Tip**: Casting `[]byte` to `string` and vice-versa copies the backing array to preserve immutability. To avoid allocations in high-performance paths, use `string(byteSlice)` only when necessary, or leverage `unsafe` conversions if profiles show bottlenecks.
+
+### 8. Explain the difference between `rune` and `byte`.
+*   **Core Concept**: `byte` is an alias for `uint8` (representing raw ASCII/binary data), whereas `rune` is an alias for `int32` (representing a Unicode Code Point).
+*   **Internals**: A string in Go is a sequence of UTF-8 encoded bytes. Iterating using `range` on a string yields index and `rune` (code points), while indexing using `s[i]` accesses raw bytes.
+
+### 9. How do you efficiently concatenate strings in Go? Why?
+*   **Core Concept**: Using the `+` operator in a loop is highly inefficient because it allocates a new string (and copies data) on every step.
+*   **Best Practices**:
+    1.  **`strings.Builder`**: The idiomatic way. It allocates a backing byte buffer that grows dynamically using a slice-like strategy and allows final string generation without extra memory copy.
+    2.  **`strings.Join`**: Best when you already have a slice of strings.
+*   **Code Example**:
+    ```go
+    var sb strings.Builder
+    sb.Grow(100) // Pre-allocate buffer for maximum efficiency
+    for _, s := range items {
+        sb.WriteString(s)
+    }
+    result := sb.String()
+    ```
+
+### 10. What is a method receiver? Explain pointer vs. value receivers.
+*   **Core Concept**: A method receiver attaches a function to a struct or type.
+*   **Rules for Selection**:
+    *   **Pointer Receiver (`*T`)**:
+        *   Can modify the receiver's fields.
+        *   Avoids copying large structures on every method call.
+        *   Satisfies the interface even if the method is called on a value (Go automatically takes the address).
+    *   **Value Receiver (`T`)**:
+        *   Guarantees safety against modification (mutations affect a copy).
+        *   For small, immutable types (like `time.Time` or basic coordinates).
+
+### 11. How does the `defer` keyword work under the hood?
+*   **Core Concept**: `defer` schedules a function call to be executed immediately before the surrounding function returns.
+*   **Internals**: 
+    Historically, Go stored deferred calls on a runtime heap-allocated linked list (`_defer`). Since Go 1.13 and 1.14:
+    *   **Stack Allocation**: Small, static defers are allocated on the stack to bypass heap overhead.
+    *   **Open-coded Defers**: The compiler inline-injects deferred calls directly before return statements when the number of defers is known at compile-time and contains no loops. This reduces `defer` overhead to near zero.
+
+### 12. What happens if a function has multiple `defer` statements?
+*   **Core Concept**: Deferred function calls are pushed onto a LIFO (Last-In, First-Out) stack.
+*   **Order**: The last deferred statement defined in a function is the first one executed.
+*   **Code Example**:
+    ```go
+    defer fmt.Print("1")
+    defer fmt.Print("2")
+    defer fmt.Print("3")
+    // Output: 321
+    ```
+
+### 13. How does `defer` evaluate its arguments?
+*   **Core Concept**: The arguments to a deferred function are evaluated **immediately** when the `defer` statement is reached, not when the actual call executes.
+*   **Code Example**:
+    ```go
+    i := 0
+    defer fmt.Println(i) // i evaluates to 0 immediately
+    i++
+    // Prints: 0 (not 1)
+    ```
+*   **Interview Pro-Tip**: If you need delayed evaluation, wrap the deferred call in an anonymous closure that accesses the variable by reference: `defer func() { fmt.Println(i) }()`.
+
+### 14. What are the scoping rules of variables in Go?
+*   **Core Concept**: Go is lexically scoped using blocks (delimited by `{}`).
+*   **Levels**:
+    *   **Universe Block**: Predeclared identifiers (e.g., `int`, `true`, `make`).
+    *   **Package Block**: Variables declared outside functions. Visible to all files in the package.
+    *   **File Block**: Specific to file imports.
+    *   **Local Block**: Variables declared inside functions, including parameters, return variables, or nested scopes (`if`, `for`, `switch`).
+
+### 15. What are shadowing variables, and how do you detect them?
+*   **Core Concept**: Variable shadowing occurs when a variable declared within an inner scope has the same name as a variable in an outer scope, blocking access to the outer variable.
+*   **Detection**: Use the `go vet` tool or the `shadow` linter:
+    ```bash
+    go install golang.org/x/tools/go/analysis/passes/shadow/cmd/shadow@latest
+    shadow ./...
+    ```
+
+---
+
+## Section 2: Data Structures — Arrays, Slices & Maps (16–30)
+
+### 16. What is the difference between an array and a slice?
+*   **Core Concept**: 
+    *   An **array** has a fixed size defined at compile-time (e.g., `[5]int`), and its size is part of its type. Arrays are value types; passing them copies the entire memory block.
+    *   A **slice** is a dynamic view into a underlying array (e.g., `[]int`), whose size is not fixed. Slices are reference descriptors.
+
+### 17. Explain the internal structure of a slice header.
+*   **Internals**: A slice is represented by a struct (defined in `runtime/slice.go`):
+    ```go
+    type slice struct {
+        array unsafe.Pointer // Pointer to the underlying array
+        len   int            // Current length of the slice
+        cap   int            // Total capacity of the backing array
+    }
+    ```
+*   **Size**: A slice header occupies 24 bytes on 64-bit architectures (8 bytes each for pointer, length, and capacity).
+
+### 18. How does `append()` work, and what is the slice growth algorithm?
+*   **Core Concept**: `append` adds elements to a slice. If `len + additions > cap`, it allocates a new backing array, copies existing elements, and updates the slice header.
+*   **Growth Algorithm (Go 1.18+)**:
+    *   If the requested capacity is more than double the current capacity, it allocates the requested capacity.
+    *   Otherwise, if the old capacity is less than 256, it doubles the capacity (`grow = 2.0`).
+    *   If the old capacity is 256 or more, it grows by a formula: `newcap += (newcap + 3*256) / 4`. This smoothly transitions the growth factor from `2.0` down toward `1.25` as the slice gets larger.
+    *   Finally, the memory allocator rounds up the size to align with the memory block pools for performance.
+
+### 19. What are the performance implications of reslicing?
+*   **Core Concept**: Reslicing (e.g., `subSlice := s[1:4]`) creates a new slice header pointing to the same backing array.
+*   **Implication**: Since the sub-slice references the original backing array, the garbage collector **cannot** reclaim the backing array, even if the large parent slice is no longer referenced. This can cause memory leaks.
+*   **Fix**: To isolate the data, copy the sub-slice into a newly allocated slice using `copy()`.
+
+### 20. How does passing a slice to a function affect the backing array?
+*   **Core Concept**: Slices are passed by value, meaning the slice header (pointer, length, capacity) is copied.
+*   **Behavior**:
+    *   Since the copied header shares the same backing array pointer, modifying elements inside the function modifies the original array.
+    *   However, if the function performs an `append` that triggers a resize, a new array is allocated for the local slice. The original slice header in the caller remains unchanged (it still points to the old array).
+
+### 21. How do you copy a slice safely without sharing the backing array?
+*   **Core Concept**: Use the built-in `copy` function, ensuring the destination slice is pre-allocated.
+*   **Code Example**:
+    ```go
+    src := []int{1, 2, 3}
+    dst := make([]int, len(src)) // Capacity and len must be set!
+    copy(dst, src)
+    ```
+
+### 22. What is the internal structure of a map in Go?
+*   **Internals**: A map is represented as a pointer to the `hmap` struct (defined in `runtime/map.go`):
+    ```go
+    type hmap struct {
+        count      int            // Number of elements
+        flags      uint8
+        B          uint8          // log_2 of number of buckets (can hold 2^B buckets)
+        noverflow  uint16         // approximate number of overflow buckets
+        hash0      uint32         // hash seed
+        buckets    unsafe.Pointer // array of 2^B Buckets
+        oldbuckets unsafe.Pointer // previous bucket array during resizing
+        nevacuate  uintptr        // progress counter for evacuation
+        extra      *mapextra      // optional fields
+    }
+    ```
+    Each bucket (`bmap`) holds up to 8 key-value pairs grouped together in memory to optimize CPU cache utilization.
+
+### 23. Why are Go maps not thread-safe, and what happens on concurrent write?
+*   **Core Concept**: Go maps are optimized for single-threaded performance. Adding locks internally would penalize all maps.
+*   **Runtime Action**: If the runtime detects concurrent read and write operations on the same map, it panics with a non-recoverable error: `fatal error: concurrent map writes`.
+*   **Solutions**: Use `sync.Map` or wrap the map with `sync.RWMutex`.
+
+### 24. How does Go resolve hash collisions in maps?
+*   **Core Concept**: Go uses chaining with overflow buckets.
+*   **Internals**: When a key hashes to a bucket that is full (already has 8 keys), Go allocates an overflow bucket (`bmap`) and chains it to the original bucket via an internal `overflow` pointer in `mapextra`.
+
+### 25. Explain the map growth and evacuation process during a resize.
+*   **Core Concept**: Resizing occurs when the map load factor exceeds 6.5 (items/buckets) or if there are too many overflow buckets.
+*   **Evacuation Process**:
+    *   Go allocates a new bucket array that is double the size of the old one (updating `oldbuckets`).
+    *   To avoid blocking, Go uses **incremental evacuation**. Buckets are relocated ("evacuated") to the new memory space only when the map is mutated (writes/deletes).
+    *   Reads check both `oldbuckets` and `buckets` depending on if the target bucket has been evacuated yet.
+
+### 26. Can you use a slice or map as a map key? Why or why not?
+*   **Core Concept**: Map keys must be comparable (implement the `==` operator).
+*   **Rules**:
+    *   Slices, maps, and functions are **not** comparable and cannot be used as map keys.
+    *   Structs, arrays, and interfaces *can* be keys if their underlying elements are comparable.
+
+### 27. What is the load factor of a map, and when does resizing trigger?
+*   **Core Concept**: The load factor is: `count / 2^B`.
+*   **Trigger**: Resizing is triggered when the load factor crosses `6.5`. At this point, the density is too high, leading to collision chains and poor search complexity ($O(N)$ instead of $O(1)$).
+
+### 28. How does the `delete` function work on a map, and does it free memory?
+*   **Core Concept**: `delete(m, key)` removes the entry from the map.
+*   **Internals**: It clears the slots in the bucket but **does not** free the allocated bucket memory. The map retains its peak bucket allocations.
+*   **Interview Pro-Tip**: To free map memory, you must garbage collect the map by setting it to `nil` or creating a new map and copying remaining entries.
+
+### 29. How do you iterate over a map in a predictable/sorted order?
+*   **Core Concept**: Go map iteration order is intentionally randomized to prevent developers from relying on key ordering.
+*   **How-To**: Collect keys in a slice, sort them, and iterate.
+    ```go
+    keys := make([]string, 0, len(m))
+    for k := range m {
+        keys = append(keys, k)
+    }
+    sort.Strings(keys)
+    for _, k := range keys {
+        fmt.Println(k, m[k])
+    }
+    ```
+
+### 30. What is the difference between a `nil` map and an empty map?
+*   **Comparison**:
+    *   **`nil` Map (`var m map[string]int`)**: Read-safe (returns zero value), but writing causes a panic.
+    *   **Empty Map (`m := make(map[string]int)`)**: Initialized, read/write safe.
+
+---
+
+## Section 3: Structs, Pointers & Memory Layout (31–45)
+
+### 31. What is the difference between value semantics and pointer semantics?
+*   **Core Concept**:
+    *   **Value Semantics**: Operations work on a copy of the data. Modifying the copy does not affect the original.
+    *   **Pointer Semantics**: Operations work on the address of the data. Modifying via pointer changes the original variable.
+
+### 32. What is struct embedding, and how does it implement composition?
+*   **Core Concept**: Go does not support class-based inheritance. Instead, it uses struct embedding (anonymous fields) to compose behaviors.
+*   **Code Example**:
+    ```go
+    type Person struct { Name string }
+    type Employee struct {
+        Person // Embedded field
+        ID     int
+    }
+    ```
+*   **Behavior**: Outer struct gains direct access to inner fields and methods (promotion).
+
+### 33. How does Go handle name collisions in embedded structs?
+*   **Core Concept**: If an outer struct and an embedded struct share a field name, the outer field shadows the inner field.
+*   **Resolution**: To access the shadowed inner field, use the explicit type name: `employee.Person.Name`.
+
+### 34. Can a struct implement an interface without declaring it?
+*   **Core Concept**: Yes. Go interfaces are satisfied implicitly (duck typing). If a struct defines the exact method signatures defined in an interface, it implements that interface.
+
+### 35. How do struct tags work, and how does reflection read them?
+*   **Core Concept**: Struct tags are metadata strings attached to struct fields.
+*   **Internals**: They are stored in the binary's metadata and read using the `reflect` package at runtime.
+    ```go
+    type User struct {
+        Name string `json:"name"`
+    }
+    t := reflect.TypeOf(User{})
+    field, _ := t.FieldByName("Name")
+    tagValue := field.Tag.Get("json") // "name"
+    ```
+
+### 36. Are pointers in Go arithmetic-safe? How do you perform pointer arithmetic?
+*   **Core Concept**: Standard Go pointers (`*T`) do not support arithmetic to prevent memory corruption.
+*   **Workaround**: Pointer arithmetic requires the `unsafe` package and `uintptr`.
+    ```go
+    ptr := unsafe.Pointer(uintptr(unsafe.Pointer(&structVar)) + offset)
+    ```
+
+### 37. What is the purpose of the `unsafe` package?
+*   **Core Concept**: `unsafe` allows bypassing type safety and memory boundaries. It is typically used for optimization or low-level system integrations (e.g., system calls or direct memory mapping).
+
+### 38. Explain struct memory alignment and padding.
+*   **Core Concept**: CPUs read memory in words (e.g., 8 bytes on 64-bit systems). The compiler pads structs so that fields sit on memory addresses divisible by their size (alignment).
+*   **Optimization**: Arrange fields from largest to smallest to minimize padding.
+    ```go
+    // Poor Alignment (Size: 24 bytes)
+    type Bad struct {
+        a bool  // 1 byte (+7 padding)
+        b int64 // 8 bytes
+        c bool  // 1 byte (+7 padding)
+    }
+    // Good Alignment (Size: 16 bytes)
+    type Good struct {
+        b int64 // 8 bytes
+        a bool  // 1 byte
+        c bool  // 1 byte (+6 padding)
+    }
+    ```
+
+### 39. What is the difference between assigning a struct and a pointer to a struct?
+*   **Core Concept**: Assigning a struct (`s1 := s2`) copies the struct values (allocation on stack/heap). Assigning a pointer (`p1 := &s2`) copies only the 8-byte memory address.
+
+### 40. How do you implement a Singleton pattern in Go?
+*   **Core Concept**: Use `sync.Once` to ensure thread-safe, lazy initialization.
+    ```go
+    var (
+        instance *Database
+        once     sync.Once
+    )
+    func GetDB() *Database {
+        once.Do(func() {
+            instance = &Database{}
+        })
+        return instance
+    }
+    ```
+
+### 41. How do you implement a Factory pattern in Go?
+*   **Core Concept**: Return an interface type rather than a concrete struct.
+    ```go
+    type PaymentGateway interface { Pay(amount float64) }
+    func NewPaymentGateway(provider string) PaymentGateway {
+        switch provider {
+        case "stripe": return &Stripe{}
+        default: return &PayPal{}
+        }
+    }
+    ```
+
+### 42. How does the Builder pattern look in Go?
+*   **Core Concept**: Use functional options to build configurations cleanly.
+    ```go
+    type Server struct { port int }
+    type Option func(*Server)
+    func WithPort(port int) Option {
+        return func(s *Server) { s.port = port }
+    }
+    func NewServer(opts ...Option) *Server {
+        s := &Server{port: 8080} // Default
+        for _, opt := range opts { opt(s) }
+        return s
+    }
+    ```
+
+### 43. What is the Decorator pattern in Go, and how is it used in HTTP?
+*   **Core Concept**: Wrapping functions to inject behavior (logging, auth, metrics) without changing function interfaces.
+    ```go
+    func LoggingMiddleware(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            log.Println("Request path:", r.URL.Path)
+            next.ServeHTTP(w, r)
+        })
+    }
+    ```
+
+### 44. How does type embedding differ from interface embedding?
+*   **Core Concept**: Type embedding puts a concrete type's fields/methods inside a struct. Interface embedding composes multiple interfaces into a larger interface (e.g., `io.ReadWriter` embeds `io.Reader` and `io.Writer`).
+
+### 45. What is the memory cost of a struct with zero-sized fields?
+*   **Core Concept**: A struct with zero-sized fields (like `struct{}` or `[0]int`) takes `0` bytes.
+*   **Gotcha**: If a zero-sized field is the *last* field in a struct, the compiler adds 1 byte of padding to prevent pointing beyond the allocated memory segment, which would confuse the garbage collector.
+
+---
+
+## Section 4: Interfaces & Type System (46–55)
+
+### 46. What is the internal structure of an interface in Go?
+*   **Internals**: Defined in `runtime/runtime2.go`. Go has two interface structures:
+    1.  `eface` (Empty interface: `interface{}` or `any`):
+        ```go
+        type eface struct {
+            _type *_type          // Type metadata
+            data  unsafe.Pointer // Pointer to actual concrete value
+        }
+        ```
+    2.  `iface` (Non-empty interface):
+        ```go
+        type iface struct {
+            tab  *itab            // Concrete type implementation matching the interface
+            data unsafe.Pointer   // Pointer to actual concrete value
+        }
+        ```
+
+### 47. What is the "nil interface" gotcha?
+*   **Core Concept**: An interface value is `nil` **only** if both its dynamic type information and dynamic value are `nil`.
+*   **Pitfall**:
+    ```go
+    var buf *bytes.Buffer = nil
+    var out io.Writer = buf
+    fmt.Println(out == nil) // False! Because out has dynamic type "*bytes.Buffer"
+    ```
+*   **Fix**: Never assign a typed nil pointer to an interface. Return interface types directly or ensure checks verify type validity.
+
+### 48. What is a type assertion, and how does it differ from a type switch?
+*   **Core Concept**:
+    *   **Type Assertion**: Extracts the concrete value from an interface.
+        ```go
+        str, ok := val.(string)
+        ```
+    *   **Type Switch**: Evaluates multiple concrete types dynamically.
+        ```go
+        switch v := val.(type) {
+        case string: // v is string
+        case int:    // v is int
+        }
+        ```
+
+### 49. What is the empty interface (`any`), and when should it be avoided?
+*   **Core Concept**: `any` represents any value. It bypasses compile-time type safety and incurs runtime overhead (due to dynamic dispatch and heap allocation). Avoid using it unless writing generalized serialization/reflection libraries.
+
+### 50. How does compile-time interface satisfaction check work?
+*   **Core Concept**: Use an anonymous global assignment using a typed nil pointer to force the compiler to assert compliance at compile-time:
+    ```go
+    var _ io.Writer = (*MyWriter)(nil)
+    ```
+
+### 51. What is dynamic dispatch in Go, and how does it impact performance?
+*   **Core Concept**: The process of determining which method to call at runtime.
+*   **Performance**: Since Go doesn't know the method target at compile-time, interface method calls require looking up the function pointer inside the `itab` table, which prevents compiler optimizations like inlining.
+
+### 52. Can interfaces define fields? Why or why not?
+*   **Core Concept**: No. Interfaces in Go describe behavior, not state. This design keeps interfaces highly decouplable.
+
+### 53. How do Generics work in Go? What are type constraints?
+*   **Core Concept**: Generics (introduced in Go 1.18) allow writing code parameterized by types.
+    ```go
+    func GetKeys[K comparable, V any](m map[K]V) []K
+    ```
+*   **Type Constraints**: Interfaces that list allowed types (e.g., `comparable`, `any`, or custom unions `int | float64`).
+
+### 54. What is the performance difference between interfaces and generics?
+*   **Internals**:
+    *   **Interfaces**: Use dynamic dispatch via runtime `itab` resolution.
+    *   **Generics**: Use a hybrid approach: **Monomorphization** (generating concrete code for unique types) and **GC Shape Stenciling** (reusing same underlying pointer representation to reduce binary size). Generics allow static method dispatch, making them generally faster than interfaces inside hot loops.
+
+### 55. What is a type set in the context of Go interfaces?
+*   **Core Concept**: With Generics, interfaces define a *type set* (the set of all types that satisfy the interface). An interface can contain type terms like `type Numeric interface { ~int | ~float64 }` to restrict type parameters.
+
+---
+
+## Section 5: Concurrency — Goroutines & Channels (56–70)
+
+### 56. What is a Goroutine, and how does its memory footprint compare to an OS thread?
+*   **Comparison**:
+    | Dimension | OS Thread | Goroutine |
+    | :--- | :--- | :--- |
+    | **Memory** | ~1MB (fixed size stack) | ~2KB (dynamically resizing) |
+    | **Scheduling** | Managed by OS Kernel (preemptive) | Managed by Go Runtime (GPM) |
+    | **Context Switch**| Expensive (kernel trap, CPU registers saved) | Cheap (user-space swap, ~10ns) |
+
+### 57. Explain the GMP Scheduler model.
+*   **Core Concept**: Go utilizes a user-space scheduler composed of three elements:
+    *   **G (Goroutine)**: Represents the runtime goroutine state (stack, program counter).
+    *   **M (Machine)**: An OS thread managed by the OS kernel.
+    *   **P (Processor)**: Represents execution resources required to run Go code. The number of Ps defaults to `GOMAXPROCS`.
+*   **Queue Architecture**: Each P has a local run queue of Gs. There is also a global run queue of Gs.
+
+```mermaid
+graph TD
+    subgraph GMP Scheduler
+        GR[Global Run Queue]
+        M1[OS Thread: M]
+        P1[Processor: P]
+        G1[Goroutine: G1]
+        G2[Goroutine: G2]
+        G3[Goroutine: G3]
+        
+        M1 <--> P1
+        P1 --> G1
+        P1 --> G2
+        P1 --> G3
+    end
+```
+
+### 58. What is work stealing in the Go scheduler?
+*   **Core Concept**: To maximize core utilization, if a P runs out of Gs in its local queue:
+    1.  It checks the global run queue.
+    2.  It checks the network poller.
+    3.  If still empty, it randomly selects another P and "steals" half of its local run queue Gs.
+
+### 59. How does the scheduler handle blocking system calls vs network I/O?
+*   **Syscalls**: When a G makes a blocking system call, the scheduler detaches M from P. P gets assigned a new or idle thread M to run other Gs. Once the syscall completes, the G is put back in a queue.
+*   **Network I/O**: Go uses a **Netpoller** (using `epoll` on Linux, `kqueue` on macOS). When a G blocks on network I/O, it is parked in the Netpoller. P immediately runs another G. When the network data arrives, the netpoller marks the parked G as runnable, and it joins a P's queue.
+
+### 60. Cooperative vs. Asynchronous Preemption.
+*   **Go < 1.14 (Cooperative)**: Preemption only occurred at function prologues (stack checks). A tight loop without function calls could starve a scheduler thread.
+*   **Go 1.14+ (Asynchronous)**: The runtime uses OS signals (`SIGURG` on Unix) to preempt goroutines running in infinite loops, allowing true non-cooperative preemption.
+
+### 61. What is the difference between buffered and unbuffered channels?
+*   **Unbuffered**: Sends and receives block until both sender and receiver are synchronized (synchronous handoff).
+*   **Buffered**: Has an internal ring buffer. Senders only block if the buffer is full; receivers block only if the buffer is empty.
+
+### 62. Explain the internal structure of a channel.
+*   **Internals**: A channel is represented by the `hchan` struct (defined in `runtime/chan.go`):
+    ```go
+    type hchan struct {
+        qcount   uint           // total data in the queue
+        dataqsiz uint           // size of circular queue
+        buf      unsafe.Pointer // points to an array of dataqsiz elements
+        elemsize uint16
+        closed   uint32
+        elemtype *_type         // element type
+        sendx    uint           // send index
+        recvx    uint           // receive index
+        recvq    waitq          // list of waiting receivers (sudog list)
+        sendq    waitq          // list of waiting senders (sudog list)
+        lock     mutex          // guards all fields in hchan
+    }
+    ```
+
+### 63. What happens when you send to or receive from a `nil` channel?
+*   **Core Concept**: Operations on a `nil` channel block forever.
+    *   Sending to `nil` channel: Blocks forever.
+    *   Receiving from `nil` channel: Blocks forever.
+    *   Closing a `nil` channel: Panics immediately.
+
+### 64. What happens when you send to or receive from a closed channel?
+*   *   Sending to a closed channel: **Panics** (`panic: send on closed channel`).
+    *   Closing a closed channel: **Panics** (`panic: close of closed channel`).
+    *   Receiving from a closed channel: Returns immediately with the zero value of the type and the ok status as `false` (`v, ok := <-ch`).
+
+### 65. What are the rules for safely closing a channel?
+*   **Rule**: Never close a channel from the receiver side, and never close a channel if there are multiple concurrent senders.
+*   **Pattern**: The sender(s) should coordinate, and the last sender should close the channel. Use a control channel or a `sync.Once` wrapper if needed.
+
+### 66. How does the `select` statement select a case under the hood?
+*   **Internals**: The `select` statement performs a pseudo-random permutation of the case statements to ensure fair selection and prevent starvation. It locks all participating channels, checks if any are ready, and blocks if none are (attaching the G to the `sendq` or `recvq` of all channels).
+
+### 67. What is a goroutine leak? How do you prevent it?
+*   **Core Concept**: A leak occurs when a goroutine is created but cannot exit because it is blocked waiting for resources (like writing to an unbuffered channel with no receiver).
+*   **Prevention**: Always ensure channels have timeouts, or utilize the `context` package to propagate cancellation.
+
+### 68. How do you implement a worker pool pattern in Go?
+*   **Code Example**:
+    ```go
+    func worker(id int, jobs <-chan int, results chan<- int) {
+        for j := range jobs {
+            results <- j * 2
+        }
+    }
+    ```
+
+### 69. What is the fan-out/fan-in pattern?
+*   **Fan-out**: Distributing work among multiple goroutines reading from a single channel.
+*   **Fan-in**: Aggregating inputs from multiple goroutines into a single stream.
+
+### 70. How do you implement a rate-limiter using channels?
+*   **Code Example**:
+    ```go
+    // Limit to 5 requests per second
+    limiter := time.Tick(200 * time.Millisecond)
+    for req := range requests {
+        <-limiter // Blocks until tick token arrives
+        go process(req)
+    }
+    ```
+
+---
+
+## Section 6: Concurrency Primitives & Memory Model (71–80)
+
+### 71. What is the Go memory model, and why is it important?
+*   **Core Concept**: It defines the "happens-before" relationship. It guarantees that a read of a variable `v` in one goroutine detects a write to `v` in another goroutine only if a synchronization boundary (channels, mutexes, atomic operations) exists between them.
+
+### 72. When should you use a `sync.Mutex` vs a channel?
+*   **Guideline**:
+    *   Use **Channels**: For orchestrating goroutines, passing ownership of data, and pipeline architectures ("Share memory by communicating").
+    *   Use **Mutexes**: For protecting internal state, caches, and low-level shared variables ("Communicate by sharing memory").
+
+### 73. What is the difference between `sync.Mutex` and `sync.RWMutex`?
+*   *   `Mutex`: Exclusive lock. Only one goroutine can read or write.
+    *   `RWMutex`: Multiple concurrent readers can hold the read lock (`RLock`), but only one writer can hold the write lock (`Lock`), blocking readers.
+
+### 74. How does `sync.WaitGroup` coordinate goroutines?
+*   **Internals**: A `WaitGroup` maintains a 64-bit counter containing the waiter count and task count. `Add()` increments the counter, `Done()` decrements it, and `Wait()` blocks until the counter drops to zero.
+
+### 75. What is the purpose of `sync.Once`, and how does it work?
+*   **Core Concept**: Ensures a function runs exactly once.
+*   **Internals**: Uses an atomic check (`atomic.LoadUint32`) first. If not done, it locks a Mutex to perform double-checked locking, executing the function and marking the state as done.
+
+### 76. What is `sync.Pool`, and how does it optimize memory?
+*   **Core Concept**: A cache of temporary objects that can be reused individually to alleviate garbage collector pressure.
+*   **Internals**: Objects in `sync.Pool` are automatically drained by the runtime GC when memory limits are reached. Useful for high-frequency buffers (e.g., `[]byte` pools).
+
+### 77. How does `sync.Map` work?
+*   **Core Concept**: A thread-safe map implementation optimized for two scenarios:
+    1.  When keys are written once but read frequently (cache-like).
+    2.  When multiple goroutines read, write, and overwrite keys for disjoint sets of keys.
+*   **Internals**: Uses a read-only cache layer (`read`) that supports lock-free lookups and a dirty map (`dirty`) that requires lock overhead.
+
+### 78. What are atomic operations in Go?
+*   **Core Concept**: Operations that run at hardware instruction level (using CPU bus locking) without locks.
+    ```go
+    var counter int64
+    atomic.AddInt64(&counter, 1)
+    ```
+
+### 79. What is the race detector (`-race`)?
+*   **Core Concept**: Compile-time instrumentation tool.
+*   **Internals**: Uses ThreadSanitizer to track memory access. If two goroutines access the same memory location concurrently and at least one is a write without synchronization, the race detector flags it.
+
+### 80. What is a data race vs a race condition?
+*   **Data Race**: Two threads accessing the same memory concurrently, at least one write, no synchronization.
+*   **Race Condition**: Flaw in application logic where the program's correctness depends on the execution sequence or timing of concurrent threads.
+
+---
+
+## Section 7: Context & Error Handling (81–90)
+
+### 81. What is the purpose of the `context` package?
+*   **Core Concept**: Propagation of cancellation signals, deadlines, and request-scoped metadata down the call stack across API boundaries.
+
+### 82. What is the difference between `context.Background()` and `context.TODO()`?
+*   *   `Background()`: Returns a non-nil, empty Context. Use as top-level parent context.
+    *   `TODO()`: Use when it's unclear which Context to use or when the context hasn't been implemented yet.
+
+### 83. What are the pitfalls of using `context.WithValue`?
+*   **Pitfalls**: Bypasses compile-time type safety. Key collision risk (fix by using custom unexported struct keys). Can be abused to pass optional arguments instead of explicit parameters.
+
+### 84. How do you implement graceful shutdown in Go?
+*   **Code Example**:
+    ```go
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+    
+    // Wait for exit signal
+    <-ctx.Done()
+    
+    // Attempt graceful cleanup with timeout
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+    defer cancel()
+    server.Shutdown(shutdownCtx)
+    ```
+
+### 85. Why does Go not have exceptions?
+*   **Philosophy**: Exceptions obscure control flow and encourage skipping error management. Treating errors as values forces explicit consideration of failure cases, leading to more resilient services.
+
+### 86. Explain error wrapping using `%w`.
+*   **Core Concept**:
+    *   `fmt.Errorf("error: %w", err)`: Wraps an error.
+    *   `errors.Is(err, target)`: Traverses the error chain to match specific error values.
+    *   `errors.As(err, &target)`: Traverses the error chain to cast to custom error types.
+
+### 87. What are sentinel errors, and what are their drawbacks?
+*   **Core Concept**: Predeclared error variables (e.g., `io.EOF`).
+*   **Drawback**: Hard dependencies on package imports and inflexible (cannot contain dynamic diagnostic context).
+
+### 88. When is it appropriate to use `panic` and `recover`?
+*   **Rule**: Use `panic` only for unrecoverable errors (e.g., failed initialization, configuration mistakes). Use `recover` inside middleware to catch panics and prevent process exit.
+
+### 89. How do you write custom error types?
+*   **Core Concept**: Implement the `Error() string` method on your custom type.
+
+### 90. What is the performance impact of creating errors in hot paths?
+*   **Tip**: Creating errors with stack traces (e.g., using external libraries) inside loops is expensive. Return sentinel errors or simple string errors inside critical loops to avoid stack allocation overhead.
+
+---
+
+## Section 8: Compiler Internals, Memory Management & GC (91–100)
+
+### 91. What is escape analysis?
+*   **Core Concept**: Static compiler analysis that determines whether a variable can be allocated on the function's stack frame or if it must "escape" to the heap.
+*   **Escape Conditions**:
+    *   Returning a pointer to a local variable.
+    *   Sending pointers to channels.
+    *   Storing pointers inside slices or maps.
+    *   Passing pointers to interface arguments (e.g., `fmt.Println`).
+
+### 92. How does Go allocate memory?
+*   **Internals**: Based on Thread-Caching Malloc (TCMalloc):
+    *   **mcache**: Per-P thread cache (no locks). Allocates small objects.
+    *   **mcentral**: Shared central list of span blocks categorized by size classes.
+    *   **mheap**: The global heap. Manages system pages and requests from the OS.
+    *   **Tiny Allocator**: Combines multiple micro-allocations (<16 bytes) into a single 16-byte block.
+
+### 93. How does the Go garbage collector work?
+*   **Algorithm**: **Concurrent, Tri-color Mark-and-Sweep**:
+    *   **White**: Unvisited objects (candidates for collection).
+    *   **Grey**: Visited objects whose children haven't been scanned.
+    *   **Black**: Visited objects and all their children (alive, will not be GC'd).
+*   **Write Barrier**: A compiler-generated check that ensures if a black object points to a white object, the white object turns grey, preserving correctness during concurrent execution.
+
+### 94. What causes Stop-The-World (STW) pauses?
+*   **STW Phases**: 
+    1.  Sweep termination (transitioning to mark phase).
+    2.  Mark termination (flushing remaining work, shutting down write barriers).
+*   **Optimization**: Go's STW is optimized to finish in under 1 millisecond.
+
+### 95. How does the garbage collector handle stack growth?
+*   **Internals**: Go uses **contiguous stacks**. When a goroutine stack runs out of memory, Go allocates a new stack that is double the size, copies all frame contents over, updates all interior pointers, and releases the old stack.
+
+### 96. What is `GOGC`?
+*   **Core Concept**: Controls the target heap size ratio. Defaults to `100`. A setting of `100` means a GC cycle triggers when the heap size reaches 100% of the alive heap size at the end of the previous cycle.
+
+### 97. What is `GOMEMLIMIT`?
+*   **Core Concept**: Set a hard memory ceiling for the runtime. If the program approaches the limit, GC works aggressively to reclaim space, preventing OOM (Out of Memory) crash loops.
+
+### 98. What is `pprof`?
+*   *   **CPU Profiling**: Identifies hot functions consuming CPU cycles.
+    *   **Heap Profiling**: Identifies memory allocations and leaks.
+    *   **Goroutine Profiling**: Identifies blocked or leaked routines.
+
+### 99. How do you write and analyze benchmarks in Go?
+*   **Code Example**:
+    ```go
+    func BenchmarkCompute(b *testing.B) {
+        for i := 0; i < b.N; i++ {
+            Compute(10)
+        }
+    }
+    ```
+*   **Analysis Command**: `go test -bench=. -benchmem`
+
+### 100. How do you detect and fix memory leaks?
+*   **Step-by-Step**:
+    1.  Inject `net/http/pprof` into the service.
+    2.  Use `curl http://localhost:6060/debug/pprof/heap > heap1.pprof`.
+    3.  Wait or load test the service, then capture a second heap profile: `heap2.pprof`.
+    4.  Analyze the diff: `go tool pprof -diff_base heap1.pprof heap2.pprof`. Look for growing allocations that never drop.

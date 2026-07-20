@@ -13,7 +13,7 @@
 - [ ] Two Sum (Easy)
 - [ ] Group Anagrams (Easy-Medium)
 - [ ] Top K Frequent Elements (Easy-Medium)
-- [ ] Encode and Decode Strings (Easy-Medium)
+- [ ] Encode and Decode Strings (Easy-Medium) 👑 Premium (Free on Neetcode.io)
 > **🟢 Go Checkpoint:** Pre-allocate maps/slices when size is known: `make([]int, 0, n)`. Use `if val, ok := m[key]; ok` for map lookups.
 
 ### 2. Two Pointers
