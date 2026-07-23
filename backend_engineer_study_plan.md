@@ -17,14 +17,15 @@
 | **Hands-On Labs**     | Every concept gets a terminal session or code file         | During study                  |
 | **Interleaving**      | Mix old topics into new study days                         | 20% of daily time             |
 
-### Daily Routine Template (2-3 hrs/day)
+### Daily Routine Template (2.5-3.5 hrs/day)
 
 ```
 [15 min] Review flashcards (spaced repetition of old topics)
-[60 min] New topic — read, take notes, highlight internals
-[45 min] Hands-on lab — type commands, write code, break things
-[15 min] Active recall — blank page dump of what you learned
-[15 min] Create 5-10 flashcards for today's concepts
+[45 min] Core Topic — read, take notes, highlight internals
+[45 min] Hands-on lab / Coding — type commands, write code, break things
+[30-45 min] Daily LLD & Machine Coding Practice — OOP patterns, SOLID, custom structures
+[15-30 min] Behavioral STAR Story Refinement — 1 STAR story, Amazon LP alignment, follow-up practice
+[15 min] Active recall — blank page dump of what you learned & flashcard creation
 ```
 
 ---
@@ -33,14 +34,14 @@
 
 ```mermaid
 graph TD
-    A[Phase 1: Foundations<br>Linux, Git, GitHub] --> B[Phase 2: Go<br>Weeks 5-6]
+    A[Phase 1: Foundations<br>Linux, Git, GitHub] --> B[Phase 2: Go<br>Weeks 4-9]
     B --> C[Phase 3: Data and Infra<br>MySQL, Redis, Kafka, Docker, K8s]
     A --> C
-    C --> D[Phase 4: Architecture<br>APIs, AWS, System Design, Security]
+    C --> D[Phase 4: Architecture, LLD & HLD<br>APIs, AWS, LLD/HLD, Security]
     B --> D
-    D --> E[Phase 5: Mastery<br>Monitoring, Debugging, Interview]
-    E --> F[JOB READY - Week 18]
-    F --> G[Phase 6: Java + Spring Boot<br>Weeks 19-24]
+    D --> E[Phase 5: Mastery & Behavioral<br>Monitoring, Debugging, Machine Coding, STAR Prep]
+    E --> F[JOB READY - Week 22 / 17-Week Accelerated]
+    F --> G[Phase 6: Java + Spring Boot<br>Weeks 23-28]
     style F fill:#22c55e,color:#fff
 ```
 
@@ -52,45 +53,45 @@ graph TD
 
 ### Week 1: Linux Core (Parts 1–4)
 
-| Day | Topics                                                           | Hands-On Lab                                                      |
-| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1   | Filesystem, File Types, Directory Structure, Paths               | Navigate `/proc`, `/etc`, `/var`. Draw the FHS tree from memory   |
-| 2   | `ls`, `cp`, `mv`, `rm`, `mkdir`, `touch`, `tree`                 | Create a nested project structure, copy/move/delete in bulk       |
-| 3   | `find`, `locate`, `cat`, `less`, `head`, `tail`, `nl`, `tac`     | Find all `.conf` files on system, view logs with head/tail combos |
-| 4   | `grep` deep-dive (regex, `-r`, `-l`, `-c`, `-v`, `-E`)           | Grep through `/var/log` for error patterns                        |
-| 5   | `awk`, `sed` — pattern matching, field extraction, in-place edit | Parse `/etc/passwd`, transform CSV files                          |
-| 6   | `cut`, `sort`, `uniq`, `xargs`, `wc`, pipe chains                | Build a one-liner that finds top 10 largest files                 |
-| 7   | **Review day** — blank page recall of all 30+ commands           | Recreate your cheat sheet from memory                             |
+| Day | Topics                                                           | Hands-On Lab                                                      | Daily LLD / Behavioral Integration |
+| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------- |
+| 1   | Filesystem, File Types, Directory Structure, Paths               | Navigate `/proc`, `/etc`, `/var`. Draw the FHS tree from memory   | Study SOLID: Single Responsibility |
+| 2   | `ls`, `cp`, `mv`, `rm`, `mkdir`, `touch`, `tree`                 | Create a nested project structure, copy/move/delete in bulk       | Study SOLID: Open-Closed & Liskov |
+| 3   | `find`, `locate`, `cat`, `less`, `head`, `tail`, `nl`, `tac`     | Find all `.conf` files on system, view logs with head/tail combos | LLD: Parking Lot Entity Modeling   |
+| 4   | `grep` deep-dive (regex, `-r`, `-l`, `-c`, `-v`, `-E`)           | Grep through `/var/log` for error patterns                        | LLD: Strategy Pattern              |
+| 5   | `awk`, `sed` — pattern matching, field extraction, in-place edit | Parse `/etc/passwd`, transform CSV files                          | Behavioral: Draft STAR Story 1 (Ownership) |
+| 6   | `cut`, `sort`, `uniq`, `xargs`, `wc`, pipe chains                | Build a one-liner that finds top 10 largest files                 | Behavioral: Draft STAR Story 2 (Conflict) |
+| 7   | **Review day** — blank page recall of all 30+ commands           | Recreate your cheat sheet from memory                             | Review SOLID & Parking Lot diagram |
 
 > [!TIP]
 > **Internal to understand**: How the VFS (Virtual Filesystem) layer works. Why "everything is a file" in Linux. How inodes map to data blocks.
 
 ### Week 2: Linux Power User (Parts 5–9)
 
-| Day | Topics                                                        | Hands-On Lab                                               |
-| --- | ------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1   | `chmod` (numeric + symbolic), `chown`, `chgrp`, `umask`       | Create users, set permissions, test access denial          |
-| 2   | ACLs (`setfacl`, `getfacl`), SUID/SGID/Sticky bit             | Set up a shared directory with ACL-based access            |
-| 3   | `useradd`, `passwd`, `sudo`, `groups`, `/etc/sudoers`         | Create a non-root user, grant specific sudo privileges     |
-| 4   | `ps`, `top`, `htop`, `jobs`, `kill`, `pkill`, `nohup`, `nice` | Run background processes, monitor, reprioritize, kill      |
-| 5   | `ip`, `ping`, `curl`, `wget`, `traceroute`, `dig`, `nslookup` | Trace DNS resolution, download files, inspect HTTP headers |
-| 6   | `ssh`, `scp`, `df`, `du`, `mount`, `lsblk`, `fdisk`           | SSH to localhost, measure disk usage of home directory     |
-| 7   | **Review** + Permissions + Process mental model quiz          | Draw the process lifecycle diagram from memory             |
+| Day | Topics                                                        | Hands-On Lab                                               | CS Fundamentals / Behavioral Focus |
+| --- | ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| 1   | `chmod` (numeric + symbolic), `chown`, `chgrp`, `umask`       | Create users, set permissions, test access denial          | OS: Process vs Thread, Scheduling  |
+| 2   | ACLs (`setfacl`, `getfacl`), SUID/SGID/Sticky bit             | Set up a shared directory with ACL-based access            | OS: Memory Paging & Virtual Memory |
+| 3   | `useradd`, `passwd`, `sudo`, `groups`, `/etc/sudoers`         | Create a non-root user, grant specific sudo privileges     | Network: TCP 3-way handshake & UDP |
+| 4   | `ps`, `top`, `htop`, `jobs`, `kill`, `pkill`, `nohup`, `nice` | Run background processes, monitor, reprioritize, kill      | Network: HTTP vs HTTPS, DNS flow   |
+| 5   | `ip`, `ping`, `curl`, `wget`, `traceroute`, `dig`, `nslookup` | Trace DNS resolution, download files, inspect HTTP headers | DB: ACID properties & B+Tree index |
+| 6   | `ssh`, `scp`, `df`, `du`, `mount`, `lsblk`, `fdisk`           | SSH to localhost, measure disk usage of home directory     | Behavioral: STAR Story 3 (Failure/Learning) |
+| 7   | **Review** + Permissions + Process mental model quiz          | Draw the process lifecycle diagram from memory             | Review OS & Networking concepts    |
 
 > [!IMPORTANT]
 > **Internals**: Understand the Linux process model — `fork()`, `exec()`, zombie/orphan processes, signal handling (SIGTERM vs SIGKILL). Know what `/proc/[pid]/` contains.
 
 ### Week 3: Bash Scripting + Git (Parts 10, 11–12)
 
-| Day | Topics                                                             | Hands-On Lab                                           |
-| --- | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| 1   | Variables, Quoting, Arithmetic, Exit codes                         | Write a script that validates input arguments          |
-| 2   | Conditionals (`if`, `case`), Loops (`for`, `while`, `until`)       | Script: batch rename files, process CSV line-by-line   |
-| 3   | Functions, Arrays, String manipulation                             | Script: a simple CLI tool with subcommands             |
-| 4   | Redirection (`>`, `>>`, `2>&1`, `<`), Pipes, Here docs             | Build a log analyzer pipeline with pipes               |
-| 5   | Git: `init`, `add`, `commit`, `log`, `diff`, `branch`, `merge`     | Initialize repo, create branches, merge with conflicts |
-| 6   | Git: `rebase`, `cherry-pick`, `reflog`, `reset`, `revert`, `stash` | Practice rebase -i, recover "lost" commits via reflog  |
-| 7   | Git: Tags, Hooks, Git Flow vs Trunk-Based Development              | Set up a pre-commit hook, practice both workflows      |
+| Day | Topics                                                             | Hands-On Lab                                           | Daily LLD & Machine Coding Prep |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
+| 1   | Variables, Quoting, Arithmetic, Exit codes                         | Write a script that validates input arguments          | LLD: Observer Pattern           |
+| 2   | Conditionals (`if`, `case`), Loops (`for`, `while`, `until`)       | Script: batch rename files, process CSV line-by-line   | LLD: Decorator Pattern (Pizza Pricing) |
+| 3   | Functions, Arrays, String manipulation                             | Script: a simple CLI tool with subcommands             | LLD: Factory & Abstract Factory |
+| 4   | Redirection (`>`, `>>`, `2>&1`, `<`), Pipes, Here docs             | Build a log analyzer pipeline with pipes               | Behavioral: STAR Story 4 (Ambiguity) |
+| 5   | Git: `init`, `add`, `commit`, `log`, `diff`, `branch`, `merge`     | Initialize repo, create branches, merge with conflicts | Behavioral: STAR Story 5 (Teamwork) |
+| 6   | Git: `rebase`, `cherry-pick`, `reflog`, `reset`, `revert`, `stash` | Practice rebase -i, recover "lost" commits via reflog  | Behavioral: STAR Story 6 (Leadership) |
+| 7   | Git: Tags, Hooks, Git Flow vs Trunk-Based Development              | Set up a pre-commit hook, practice both workflows      | Mock 15-min Behavioral Delivery |
 
 > [!TIP]
 > **Git internals**: Understand the object model — blobs, trees, commits, refs. Run `git cat-file -p HEAD` and trace the DAG manually.
@@ -103,7 +104,7 @@ graph TD
 
 ### 🔨 Running Project: Task Manager API
 
-> You'll build this across Weeks 4–9. By Week 9, you'll have a production-grade Go microservice with clean architecture, GORM, JWT auth, middleware, tests, and Docker.
+> You'll build this across Weeks 4–9. By Week 9, you'll have a production-grade Go microservice with clean architecture, GORM/sqlc, JWT auth, middleware, tests, and Docker.
 
 ```
 task-manager/
@@ -158,7 +159,7 @@ task-manager/
 
 ### Week 5: Go Intermediate — Interfaces, Errors & Packages
 
-| Day | Topics                                                                                    | Build in Project                                                                       |
+| Day | Topics                                                                                    | Build in Project / DSA Addition                                                        |
 | --- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 1   | Interfaces — implicit satisfaction, empty interface, type assertions, type switches       | Define `TaskRepository` interface in `internal/repository/task_repo.go`                |
 | 2   | Embedding (struct + interface), Composition over inheritance                              | Embed `BaseModel` (ID, CreatedAt, UpdatedAt) into Task and User structs                |
@@ -166,7 +167,7 @@ task-manager/
 | 4   | `errors.Is()`, `errors.As()`, error wrapping chains, sentinel vs behavioral errors        | Wire error types through service → handler, return proper HTTP status codes            |
 | 5   | Packages — visibility rules, `internal/` convention, `cmd/` convention, `pkg/` convention | Refactor project into proper package layout, fix circular import issues                |
 | 6   | Generics — type parameters, constraints, `comparable`, generic utility functions          | Build generic `Paginate[T]()`, `Map[T,U]()`, `Filter[T]()` utility functions           |
-| 7   | **Mini Project**: In-memory CRUD API — Create, Read, Update, Delete tasks via HTTP        | All 4 endpoints working with proper error responses                                    |
+| 7   | **Mini Project**: In-memory CRUD API — Create, Read, Update, Delete tasks via HTTP        | All 4 endpoints working with proper error responses; Practice **Binary Search on Answer** |
 
 > [!IMPORTANT]
 > **Key pattern**: Repository interface in `domain/` or `repository/`, implementation in separate file. This is the foundation of testable Go code.
@@ -320,9 +321,9 @@ task-manager/
 
 ---
 
-## Phase 4 — Architecture & Design (Weeks 17–20)
+## Phase 4 — Architecture, LLD & System Design (Weeks 17–20)
 
-### Week 17: Networking + APIs
+### Week 17: Networking, APIs & Advanced Protocols
 
 | Day | Topics                                              | Lab                                                       |
 | --- | --------------------------------------------------- | --------------------------------------------------------- |
@@ -331,10 +332,10 @@ task-manager/
 | 3   | TLS handshake, Certificates, HTTPS                  | Generate self-signed cert, inspect TLS with `openssl`     |
 | 4   | WebSocket, Load Balancers (L4 vs L7), Reverse Proxy | Set up Nginx as reverse proxy                             |
 | 5   | REST: Methods, Headers, Status Codes, Idempotency   | Build a REST API following best practices                 |
-| 6   | REST: Pagination, Filtering, Sorting, Versioning    | Implement cursor-based pagination                         |
-| 7   | gRPC: Proto, Unary, Streaming, Interceptors         | Convert Task API to expose a gRPC endpoint alongside REST |
+| 6   | REST & GraphQL: Pagination, Filtering, DataLoader   | Implement cursor pagination & GraphQL DataLoader pattern  |
+| 7   | gRPC & Protobuf: Proto syntax, Streaming            | Convert Task API to expose a gRPC endpoint alongside REST |
 
-### Week 18: AWS
+### Week 18: AWS & Infrastructure as Code (Terraform)
 
 | Day | Topics                                           | Lab                                           |
 | --- | ------------------------------------------------ | --------------------------------------------- |
@@ -346,29 +347,46 @@ task-manager/
 | 6   | SQS, SNS, CloudWatch, Secrets Manager, Route53   | Set up secure secrets management              |
 | 7   | **AWS Review** — CI/CD via GitHub Actions        | Build a GHA pipeline that applies Terraform   |
 
-### Week 19: System Design + Patterns
+### Week 19: Low-Level Design (LLD) & Machine Coding Sprint
 
-| Day | Topics                                                               | Lab                                             |
+> **Critical Focus**: Modern SDE-1 interviews heavily test LLD and Timed Machine Coding.
+
+#### 15+ Specific LLD Problems Masterlist
+- **Parking Lot**: Multi-level spots, multi-threading spot allocation, concurrency locks.
+- **LRU Cache**: HashMap + Doubly LinkedList with `RWMutex`.
+- **Unix "find" Command**: Specification/Filter pattern, Composite filter chaining.
+- **Splitwise / Expense Sharing App**: Strategy, Observer, debt simplification graph algorithm.
+- **Digital Wallet System**: State, Command, atomic transfer, pessimistic locking.
+- **Elevator System**: State, Strategy, LOOK elevator dispatch algorithm.
+- **Rate Limiter**: Token Bucket, Leaky Bucket, Sliding Window Log with Redis.
+- **Pizza Pricing System**: Decorator pattern for toppings/crusts.
+- **Chess Game**: Command pattern, move validation, Check/Checkmate detection.
+- **Movie Ticket Booking System**: Optimistic/Pessimistic locking, temporary seat reservation timeouts.
+- **Text Editor with Undo/Redo**: Command pattern with dual stacks.
+- **Snake and Ladder Game**: Matrix board representation, queue-based game loop.
+- **ATM System**: State pattern, Chain of Responsibility bill dispenser.
+- **Library Management System**: Strategy, Observer, reservation queue.
+- **Car Rental System**: Factory, Strategy, date collision checks.
+
+#### Timed Machine Coding Sessions (60–90 min)
+1. **Calculator with Expression Evaluation** (90 mins) — Custom stack, no built-in `eval()`.
+2. **Parking Lot Full Implementation** (90 mins) — Modularized OOP code with thread-safety.
+3. **Discount Engine & Seat Booking** (60 mins) — Stackable promos, priority rules.
+4. **Calendar System** (60 mins) — Recurring meetings, time overlap detection.
+5. **LRU Cache Implementation** (60 mins) — Generics-based doubly linked list + map.
+6. **Code Archaeology Practice** — Refactoring poorly written legacy code under time pressure.
+
+### Week 20: High-Level Design (HLD) & Backend Architecture
+
+| Day | Topics                                                               | Lab / HLD Focus                                 |
 | --- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| 1   | CAP, PACELC, Consistency models                                      | Classify real systems (Cassandra, MySQL, Redis) |
+| 1   | CAP, PACELC, Consistency models & Requirements Clarification         | Classify real systems (Cassandra, MySQL, Redis) |
 | 2   | Sharding, Partitioning, Consistent Hashing                           | Implement consistent hashing in Go              |
-| 3   | Replication strategies, Rate Limiter (Token bucket, Sliding window)  | Build a rate limiter                            |
-| 4   | Cache strategies (Write-through/back/aside), CDN, Load Balancing     | Implement cache-aside with Redis                |
-| 5   | Design Patterns: Singleton, Factory, Builder, Strategy               | Implement each in Go                            |
-| 6   | Observer, Adapter, Facade, Proxy, Decorator, Chain of Responsibility | Implement each in Go                            |
-| 7   | **Mini Project**: Build an In-Memory Cache Library in Go             | Use Singleton, Strategy, and Decorator patterns |
-
-### Week 20: Backend Architecture + Security
-
-| Day | Topics                                                     | Lab                                      |
-| --- | ---------------------------------------------------------- | ---------------------------------------- |
-| 1   | Monolith vs Microservices — trade-offs, boundaries         | Draw architecture diagrams for both      |
-| 2   | Event-Driven Architecture, CQRS, Saga pattern              | Design an order processing saga          |
-| 3   | Outbox pattern, Clean Architecture, Hexagonal Architecture | Refactor a service to hexagonal          |
-| 4   | DDD — Aggregates, Bounded Contexts, Domain Events          | Model a domain with DDD                  |
-| 5   | JWT internals, OAuth2 flows, OpenID Connect                | Implement OAuth2 authorization code flow |
-| 6   | CSRF, CORS, SQL Injection, XSS, Secrets Management         | Exploit and patch each vulnerability     |
-| 7   | **Phase 4 Grand Review** — design a system end-to-end      | Design Twitter/Uber in 45 minutes        |
+| 3   | **HLD Problem 1**: URL Shortener (Base62, capacity estimation)       | Write full HLD doc with storage/QPS math        |
+| 4   | **HLD Problem 2**: Design a Document Processing System (Async, S3)   | Event-driven worker pipeline design             |
+| 5   | **HLD Problem 3**: Design Twitter Feed (Fan-out write vs read)       | Design hybrid feed push/pull caching            |
+| 6   | **HLD Problem 4**: Design WhatsApp / Chat System (WebSockets)        | Design presence service & message ACKs          |
+| 7   | Security: CSRF, CORS, SQL Injection, XSS, Secrets Management        | Exploit and patch each vulnerability            |
 
 ---
 
@@ -388,20 +406,20 @@ task-manager/
 | 6   | Debugging: Linux (`strace`), Go (`dlv`), K8s | Debug a production-like incident using OTel traces        |
 | 7   | **Review** — simulate an on-call incident    | Use Grafana to identify the root cause                    |
 
-### Week 22: Interview Prep + Go Job Readiness
+### Week 22: Interview Prep, Behavioral STAR Stories & Apply
 
-| Day | Topics                                                         | Lab                                    |
-| --- | -------------------------------------------------------------- | -------------------------------------- |
-| 1   | Go interview questions — explain internals (GMP, channels, GC) | Timed verbal explanations (2 min each) |
-| 2   | MySQL + Redis + Kafka — common interview scenarios             | Write answers to 20 questions          |
-| 3   | Docker + K8s + AWS — architecture interview questions          | Draw diagrams for 5 scenarios          |
-| 4   | System Design mock interviews                                  | Practice 2 designs (45 min each)       |
-| 5   | Behavioral questions — STAR method                             | Prepare 10 stories                     |
-| 6   | Full mock interview simulation (3 hours)                       | Score yourself honestly                |
-| 7   | Finalize resume, portfolio, cheat sheets                       | **🎯 YOU ARE NOW JOB-READY**           |
+| Day | Focus Area                                                      | Lab / Deliverable                      |
+| --- | --------------------------------------------------------------- | -------------------------------------- |
+| 1   | Go interview questions — explain internals (GMP, channels, GC)  | Timed verbal explanations (2 min each) |
+| 2   | LLD & Timed Machine Coding Mock Round                           | 60-min timed code delivery             |
+| 3   | System Design mock interviews (HLD)                             | Practice 2 designs (45 min each)       |
+| 4   | **Behavioral STAR Stories Prep** (5-6 stories)                  | Align with Amazon Leadership Principles|
+| 5   | Behavioral Practice: Follow-up questions                        | Master: "What would you do differently?"|
+| 6   | Resume Tuning: Quantify metrics & project defense               | Highlight metrics ("Reduced latency by 40%")|
+| 7   | Finalize resume, portfolio, cheat sheets                        | **🎯 YOU ARE NOW JOB-READY — APPLY NOW**|
 
 > [!IMPORTANT]
-> **🎯 MILESTONE: By Week 22 you can start applying for Go backend roles.** You have: Linux mastery, Go fluency with a portfolio project, MySQL/Redis/Kafka, Docker/K8s, AWS, System Design, and interview prep. Start applying NOW while continuing to Phase 6.
+> **🎯 MILESTONE: By Week 22 you can start applying for Go backend roles.** You have: Linux mastery, Go fluency with a portfolio project, MySQL/Redis/Kafka, Docker/K8s, AWS, System Design, LLD/Machine Coding, STAR Stories, and interview prep. Start applying NOW while continuing to Phase 6 if desired.
 
 ---
 
@@ -503,8 +521,6 @@ task-manager/
 
 ---
 
----
-
 ## Spaced Repetition Schedule
 
 After completing each phase, follow this review cadence:
@@ -542,15 +558,15 @@ gantt
     Docker + K8s            :c3, after c2, 14d
     GitHub + CI/CD          :c4, after c3, 7d
 
-    section Phase 4: Architecture
-    Networking + APIs       :d1, after c3, 7d
-    AWS                     :d2, after d1, 7d
-    System Design           :d3, after d2, 7d
-    Architecture + Security :d4, after d3, 7d
+    section Phase 4: Architecture & Design
+    Networking + APIs       :d1, after c4, 7d
+    AWS + Terraform         :d2, after d1, 7d
+    LLD & Machine Coding    :d3, after d2, 7d
+    HLD + Architecture      :d4, after d3, 7d
 
     section Phase 5: Job Ready
     Monitoring + Debug      :e1, after d4, 7d
-    Interview Prep          :milestone, e2, after e1, 7d
+    Behavioral & STAR Prep  :milestone, e2, after e1, 7d
 
     section Phase 6: Java + Spring Boot
     Java OOP                :f1, after e2, 7d
@@ -570,8 +586,8 @@ gantt
 | **1** | 1–3   | Bash script: System automation and Git workflows         | Runs without errors                 |
 | **2** | 4–9   | **Task Manager API** on GitHub (Gin + pgx/sqlc + Docker) | 80%+ coverage, zero race conditions |
 | **3** | 10–16 | Deploy full stack (Go + Postgres + Redis + Kafka) on K8s | CI/CD pipeline pushes to K8s        |
-| **4** | 17–20 | Design URL shortener — design doc + API + AWS deploy     | Complete design + prototype         |
-| **5** | 21–22 | **🎯 Pass mock interview — START APPLYING FOR JOBS**     | System design + Go coding           |
+| **4** | 17–20 | Design URL shortener + 15 LLD systems + Machine coding   | Complete design + prototype + code  |
+| **5** | 21–22 | **🎯 Pass mock interview — START APPLYING FOR JOBS**     | System design + Go coding + STAR    |
 | **6** | 23–28 | Build same service in Java/Spring Boot                   | Clean architecture, tests pass      |
 
 ---
