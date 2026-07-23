@@ -13,6 +13,7 @@ This handbook compiles the top 100 Go interview questions, organized by topic. E
 6. [Section 6: Concurrency Primitives & Memory Model (71–80)](#section-6-concurrency-primitives--memory-model-7180)
 7. [Section 7: Context & Error Handling (81–90)](#section-7-context--error-handling-8190)
 8. [Section 8: Compiler Internals, Memory Management & GC (91–100)](#section-8-compiler-internals-memory-management--gc-91100)
+9. [Section 9: 2026 Advanced Topics & Production Engineering (101–130)](#section-9-2026-advanced-topics--production-engineering-101130)
 
 ---
 
@@ -759,3 +760,158 @@ graph TD
     2.  Use `curl http://localhost:6060/debug/pprof/heap > heap1.pprof`.
     3.  Wait or load test the service, then capture a second heap profile: `heap2.pprof`.
     4.  Analyze the diff: `go tool pprof -diff_base heap1.pprof heap2.pprof`. Look for growing allocations that never drop.
+
+---
+
+## Section 9: 2026 Advanced Topics & Production Engineering (101–130)
+
+### 101. What is the exact difference between a Goroutine, an OS Thread, and a Process?
+*   **Process**: An independent execution environment with its own memory space (heap/stack). High overhead for context switching (involves OS kernel and CPU caches).
+*   **OS Thread**: Exists within a process, sharing its memory. Managed by the OS scheduler. Context switching is faster than a process but still requires kernel traps and saving ~16-30 CPU registers.
+*   **Goroutine**: Managed entirely by the Go runtime (user space), not the OS. Ultra-lightweight (starts at 2KB stack). Context switching takes ~10-20ns because it only saves 3 registers (PC, SP, DX).
+
+### 102. Explain the Work Stealing mechanism in detail. How does it balance load?
+*   **Core Concept**: A scheduling strategy to ensure no CPU core (Processor 'P') sits idle while others are overloaded.
+*   **Mechanism**:
+    1. A 'P' finishes all Goroutines (Gs) in its local queue.
+    2. It checks the global run queue.
+    3. It checks the network poller for ready Gs.
+    4. If still empty, it randomly selects another 'P' and "steals" exactly half of its local run queue.
+*   **Why it matters**: It minimizes lock contention (since local queues are lock-free for their owner) while maintaining global load balance across CPU cores.
+
+### 103. How does Go handle blocking syscalls without starving the scheduler?
+*   **Internals**: When a Goroutine makes a blocking system call (e.g., reading a file), the OS thread ('M') blocks.
+*   **Scheduler Action**: The Go runtime detects this (via `sysmon`), detaches the Processor ('P') from the blocked 'M', and assigns the 'P' to a new or idle 'M'. The 'P' continues executing other Goroutines.
+*   **Return**: When the syscall finishes, the original 'M' tries to acquire a 'P'. If none is available, the Goroutine is put in the global run queue, and the 'M' goes to sleep.
+
+### 104. What are the specific phases of Go's Garbage Collector?
+*   **Phase 1: Mark Setup (STW)**: Stop-the-world. Turns on write barriers, wakes up background mark workers.
+*   **Phase 2: Concurrent Mark**: Scans stacks and heap concurrently with the application using the Tri-color algorithm. Follows pointers to mark alive objects.
+*   **Phase 3: Mark Termination (STW)**: Stop-the-world. Finishes scanning, disables write barriers, computes GC stats.
+*   **Phase 4: Concurrent Sweep**: Reclaims memory of unmarked (white) objects sequentially in the background when allocation is needed.
+
+### 105. Explain the concept of Write Barriers in Go's concurrent GC.
+*   **Core Concept**: A mechanism to prevent the GC from missing active objects during the *concurrent* mark phase while the application is mutating pointers.
+*   **The Problem**: If the app moves a pointer to an unvisited (white) object into an already-visited (black) object, the GC might miss it, leading to premature deletion.
+*   **The Fix**: The compiler inserts a "write barrier" on every pointer modification. If the write barrier is active (during GC), it forces the unvisited (white) object to be colored grey, ensuring the GC will scan it.
+
+### 106. When should you manually tune GOGC and GOMEMLIMIT?
+*   **GOGC**: Adjusts the trade-off between CPU and Memory. Lowering `< 100` makes GC run more often (saves memory, burns CPU). Raising `> 100` delays GC (uses more memory, saves CPU).
+*   **GOMEMLIMIT (Go 1.19+)**: Sets a soft memory cap.
+*   **When to use**: In containerized environments (Docker/K8s). Set `GOMEMLIMIT` to ~80-90% of the container's memory limit. The GC will respect this limit, aggressively collecting memory to prevent Linux OOM-killer from terminating your process, even if `GOGC` hasn't triggered yet.
+
+### 107. How does the `slog` package differ from the standard `log` package?
+*   **Core Concept**: `log/slog` (Go 1.21+) provides fast, structured logging natively.
+*   **Difference**: Standard `log` outputs unstructured text. `slog` outputs key-value pairs (JSON or Logfmt), which is essential for observability tools (ELK, Datadog).
+*   **Example**: `slog.Info("user logged in", slog.String("user_id", "123"))`.
+
+### 108. What are the new generic `slices` and `maps` packages, and how do they improve code?
+*   **Core Concept**: Introduced in Go 1.21, they provide type-safe utility functions that eliminate boilerplate `for` loops.
+*   **slices**: `slices.Sort()`, `slices.Contains()`, `slices.Delete()`, `slices.Clone()`.
+*   **maps**: `maps.Keys()`, `maps.Values()`, `maps.Clone()`.
+*   **Improvement**: Previously, developers had to write custom functions using `interface{}`/reflection or write repetitive loops for every distinct slice/map type.
+
+### 109. What is Profile-Guided Optimization (PGO) in Go 1.20+ and how does it work?
+*   **Core Concept**: A compiler optimization technique.
+*   **How it works**: You capture a CPU profile from your production service (`pprof`). You place this file (named `default.pgo`) in your main package directory. During the next build, the Go compiler analyzes the profile to understand which functions are called most frequently (hot paths).
+*   **Result**: The compiler aggressively inlines hot functions and devirtualizes interface calls, yielding a 2-14% CPU performance boost for free.
+
+### 110. How do you implement robust Service Health Checks (Liveness vs. Readiness)?
+*   **Liveness Probe**: Determines if the application process is deadlocked or frozen. (Endpoint: `/healthz/live`). Should simply return 200 OK.
+*   **Readiness Probe**: Determines if the app can accept traffic. (Endpoint: `/healthz/ready`). Should check external dependencies (DB connection `db.Ping()`, Redis connection). If it returns 503, K8s stops routing traffic to the pod, but doesn't restart it.
+
+### 111. What is the standard way to implement Distributed Tracing in a Go microservice?
+*   **Standard**: OpenTelemetry (OTel).
+*   **Mechanism**: The service extracts a `Trace-ID` and `Span-ID` from incoming HTTP headers (e.g., `traceparent`). It stores the Span inside the Go `context.Context`.
+*   **Propagation**: When making downstream HTTP requests or DB queries, the `context.Context` is passed along, and the OTel HTTP client/DB driver automatically injects the `Trace-ID` into outgoing requests/queries.
+
+### 112. How do you manage configurations securely in a production Go application?
+*   **Best Practice**: Avoid hardcoded secrets or arbitrary JSON files. Use environment variables (12-Factor App methodology).
+*   **Tools**: Use libraries like `spf13/viper` or `kelseyhightower/envconfig` to bind environment variables strictly to strongly-typed Go structs.
+*   **Security**: Never log the configuration struct directly if it contains passwords. Implement the `fmt.Stringer` interface to mask sensitive fields like `db_password=****`.
+
+### 113. Explain the relationship between `go.mod` and `go.sum`. What does `go.sum` actually store?
+*   **go.mod**: Declares the module's identity, Go version, and explicit dependencies with minimum required versions.
+*   **go.sum**: An append-only file containing cryptographic hashes (SHA-256) of the module source code and its `go.mod` for every dependency.
+*   **Purpose**: `go.sum` guarantees reproducible builds and protects against supply-chain attacks. If a package author secretly alters a released version, the hash won't match, and the `go build` command will fail securely.
+
+### 114. When and why would you use a `vendor` directory in modern Go?
+*   **Core Concept**: Running `go mod vendor` downloads all dependencies into a local `vendor/` folder.
+*   **Why use it**: 
+    1. **Air-gapped environments**: Building CI/CD pipelines in enterprise networks with no internet access.
+    2. **Guaranteed Availability**: Protection against left-pad incidents (if a GitHub repo is deleted, your build won't break because you committed the vendor folder).
+    3. **Consistent CI**: Bypasses the need to authenticate CI runners with private module proxies.
+
+### 115. How do you handle private repositories and module fetching securely using `GOPRIVATE`?
+*   **The Problem**: By default, `go get` routes through the public `proxy.golang.org` and verifies hashes against `sum.golang.org`. Sending private company code requests there is a data leak.
+*   **The Fix**: Set the environment variable `GOPRIVATE=github.com/mycompany/*`. This instructs the Go toolchain to bypass the public proxy and checksum database for matching repositories, fetching them directly via Git (which will use your local SSH keys/tokens for auth).
+
+### 116. What is Table-Driven Testing and why is it the Go standard?
+*   **Core Concept**: Defining a slice of structs, where each struct represents a test case (inputs, expected outputs, and error states), and looping through them.
+*   **Why**: It reduces boilerplate, ensures edge cases are exhaustively tested, and makes adding new test scenarios as simple as adding one line to a struct array.
+*   **Execution**: Use `t.Run(tc.name, ...)` inside the loop to execute them as distinct sub-tests.
+
+### 117. How do you implement Integration Testing using the Testcontainers pattern in Go?
+*   **Core Concept**: Mocking a database (like SQLite instead of Postgres) hides SQL dialect bugs. The modern standard is using `testcontainers-go`.
+*   **Mechanism**: Before tests run, Go code spins up a real Docker container (e.g., PostgreSQL). The tests run against the real DB, verifying complex queries, locking, and transactions. After tests complete, the container is destroyed.
+
+### 118. What is native Fuzzing in Go (1.18+) and how do you use it?
+*   **Core Concept**: Automated vulnerability discovery. Instead of hardcoding inputs (like in unit tests), the fuzzer throws randomly mutated data at your function to find panics or hangs.
+*   **Implementation**: Create a function starting with `FuzzXxx(f *testing.F)`. Call `f.Add()` to provide seed corpus, then `f.Fuzz(func(t *testing.T, data string) { ... })`. Run with `go test -fuzz=Fuzz`.
+
+### 119. What is the difference between `%w` and `%v` when wrapping errors?
+*   **%v**: Formats the error as a string. The original error type and values are lost. It just concatenates the text.
+*   **%w**: Introduced in Go 1.13. Wraps the error, preserving the original error instance inside a tree. This allows upper layers to "unwrap" the error and check its original type using `errors.Is` or `errors.As`.
+
+### 120. How do `errors.Is` and `errors.As` work internally?
+*   **errors.Is(err, target)**: Recursively calls `Unwrap()` on `err`. At each layer, it compares the current error to the `target` using the `==` operator (or by calling the error's custom `Is()` method).
+*   **errors.As(err, &target)**: Recursively unwraps `err`. At each layer, it uses reflection (or type assertion) to see if the current error can be assigned to the memory address of `target`. If yes, it populates `target` and returns true.
+
+### 121. What is a Sentinel Error, and how should it be defined in Go 1.20+?
+*   **Core Concept**: A package-level exported error variable used to signify a specific state.
+*   **Definition**: `var ErrNotFound = errors.New("record not found")`.
+*   **Usage**: Callers use `errors.Is(err, pkg.ErrNotFound)` to handle flow control. It is preferred over returning hardcoded error strings, which are brittle and break upon refactoring.
+
+### 122. How do you implement the Pipeline Pattern for data processing?
+*   **Core Concept**: A series of stages connected by channels. Each stage is a group of goroutines executing a specific step.
+*   **Flow**: Stage 1 generates data and writes to `chan A`. Stage 2 reads from `chan A`, transforms data, and writes to `chan B`. Stage 3 reads from `chan B` and saves to DB.
+*   **Advantage**: Isolates state, naturally buffers execution spikes, and allows scaling individual stages (e.g., running 5 goroutines for Stage 2 if it's CPU intensive).
+
+### 123. What is the Singleflight pattern and what problem does it solve?
+*   **Problem**: Cache Stampede. If a cache expires and 10,000 requests suddenly hit a service for the same key, they will all bypass the cache and hammer the database simultaneously, crashing it.
+*   **Solution**: `golang.org/x/sync/singleflight`. It ensures that if multiple requests for the same key arrive concurrently, the function (e.g., DB query) is executed only *once*. All 10,000 callers wait for the single DB query to finish, and all receive the identical result.
+
+### 124. How do you implement the Circuit Breaker pattern to protect external services?
+*   **Problem**: If an external API (e.g., Stripe) goes down, waiting for HTTP timeouts will exhaust your goroutines and crash your own service.
+*   **Implementation**: Use a library like `sony/gobreaker`. If an API fails a consecutive number of times (e.g., 5 errors in 10s), the breaker "opens". Subsequent calls instantly return an error without making the network request. It periodically transitions to "half-open" to test if the API has recovered.
+
+### 125. Why is `sqlc` becoming the industry standard over traditional ORMs in Go?
+*   **Problem with ORMs**: Reflection-based ORMs (like GORM) are slow, bypass standard SQL features, and often generate poorly optimized queries under the hood.
+*   **The sqlc Advantage**: You write pure, raw SQL queries. The `sqlc` CLI compiles your SQL at build-time and generates strongly-typed, reflection-free Go structs and methods. It guarantees type safety, maximum performance, and forces engineers to understand their database schema.
+
+### 126. What is the N+1 Query Problem, and how do you detect and fix it in Go?
+*   **Problem**: Fetching 100 Users (1 query), then looping through them and fetching the Address for each user individually (100 queries). Total queries = 101.
+*   **Detection**: Use OpenTelemetry DB traces or Postgres statement logging to spot rapid, repetitive, identical queries.
+*   **Fix**: Use `JOIN FETCH` (if using an ORM) or write raw SQL with an `IN` clause: `SELECT * FROM addresses WHERE user_id IN (?, ?, ?)`.
+
+### 127. How should you configure a `pgxpool` for high-performance PostgreSQL connections?
+*   **Core Concept**: Do not use the standard `database/sql` for Postgres if performance matters; use `jackc/pgx/v5/pgxpool`.
+*   **Configuration**:
+    *   `MaxConns`: Set based on DB capacity (e.g., 20-50). Too high causes DB thrashing.
+    *   `MinConns`: Keeps connections warm to prevent connection handshake latency on new requests.
+    *   `MaxConnLifetime`: Prevent stale connections by forcing rotation (e.g., 1 hour).
+    *   `MaxConnIdleTime`: Drop unused connections to free up DB memory.
+
+### 128. How do you manage Request Contexts for cancellation and timeouts in HTTP services?
+*   **Mechanism**: The `net/http` server automatically attaches a `context.Context` to every incoming `*http.Request`.
+*   **Usage**: Pass `r.Context()` to all downstream services (DBs, Redis, external HTTP clients).
+*   **Cancellation**: If the client closes the browser or drops the connection early, the HTTP server cancels the context. The downstream DB query will immediately abort, saving CPU and DB resources.
+
+### 129. What are the best practices for handling JSON in Go HTTP responses and requests?
+*   **Performance**: The standard `encoding/json` relies heavily on reflection. For ultra-high throughput, use code-generation libraries like `easyjson` or drop-in replacements like `goccy/go-json`.
+*   **Decoding**: Use `json.NewDecoder(r.Body).Decode(&obj)` instead of `json.Unmarshal`. It streams directly from the network buffer, saving memory allocations.
+*   **Tags**: Use `` `json:"name,omitempty"` `` to avoid sending null/zero values, minimizing payload size.
+
+### 130. When should you choose gRPC over REST, and how does Go support Protocol Buffers?
+*   **When to use gRPC**: For internal microservice-to-microservice communication. It uses HTTP/2 multiplexing, binary serialization (Protobufs), and supports bi-directional streaming.
+*   **Go Support**: Go has first-class support via the `protoc-gen-go` compiler plugin. You define services in a `.proto` file, and Go generates the strictly-typed client stubs, server interfaces, and extremely fast serialization code that bypasses reflection entirely.
