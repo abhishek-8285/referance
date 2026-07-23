@@ -14,6 +14,7 @@ This handbook compiles the top 100 Go interview questions, organized by topic. E
 7. [Section 7: Context & Error Handling (81–90)](#section-7-context--error-handling-8190)
 8. [Section 8: Compiler Internals, Memory Management & GC (91–100)](#section-8-compiler-internals-memory-management--gc-91100)
 9. [Section 9: 2026 Advanced Topics & Production Engineering (101–130)](#section-9-2026-advanced-topics--production-engineering-101130)
+10. [Section 10: System Design & Latest Go Capabilities (131–157)](#section-10-system-design--latest-go-capabilities-131157)
 
 ---
 
@@ -915,3 +916,114 @@ graph TD
 ### 130. When should you choose gRPC over REST, and how does Go support Protocol Buffers?
 *   **When to use gRPC**: For internal microservice-to-microservice communication. It uses HTTP/2 multiplexing, binary serialization (Protobufs), and supports bi-directional streaming.
 *   **Go Support**: Go has first-class support via the `protoc-gen-go` compiler plugin. You define services in a `.proto` file, and Go generates the strictly-typed client stubs, server interfaces, and extremely fast serialization code that bypasses reflection entirely.
+
+---
+
+## Section 10: System Design & Latest Go Capabilities (131–157)
+
+### 131. How would you design a high-throughput webhook dispatcher in Go?
+*   **Architecture**: Accept HTTP request → Write to Kafka/Redis Queue (fast acknowledge 200 OK) → Worker pool consumes queue.
+*   **Go Implementation**: Use a bounded channel of buffered jobs. Spawn a fixed pool of goroutines (`sync.WaitGroup`) to process them. Use `context.WithTimeout` for HTTP POSTs to external endpoints. Implement retries with exponential backoff using `time.After`.
+
+### 132. How do you implement graceful degradation in a Go microservice?
+*   **Core Concept**: When dependencies fail, provide limited functionality instead of crashing.
+*   **Implementation**: Use Circuit Breakers (`sony/gobreaker`) to wrap DB/API calls. If the breaker is open, fall back to a stale Redis cache or return default/static data. In the HTTP handler, gracefully degrade the JSON response and return a 200/206 Partial Content instead of a 500 error.
+
+### 133. Design an in-memory LRU cache in Go. What concurrency primitives would you use?
+*   **Data Structures**: A `map[string]*list.Element` (for O(1) lookups) and a `container/list` doubly-linked list (for O(1) evictions).
+*   **Concurrency**: Wrap both structures inside a struct protected by a `sync.Mutex`. (A `sync.RWMutex` won't help much because reading an LRU cache updates the "recently used" linked list, which is a write operation).
+
+### 134. How would you design a background job worker system using Go and Redis?
+*   **Tooling**: Use standard libraries like `hibiken/asynq` or `gocraft/work`.
+*   **Mechanism**: The web server enqueues JSON jobs into a Redis List or Sorted Set (for delayed jobs). The Go worker process uses `BLPOP` to block until a job is ready, executes it, and moves it to a "completed" or "failed" queue.
+
+### 135. What is the standard way to handle large file uploads/downloads in Go without OOM crashes?
+*   **Core Concept**: Never load the entire file into memory (`[]byte`). Always use `io.Reader` and `io.Writer`.
+*   **Implementation**: Use `io.Copy(dst, src)` to stream data in small 32KB chunks. For HTTP uploads, stream from `r.Body` directly to a local file `os.File` or AWS S3 (`s3manager.Uploader`) without buffering.
+
+### 136. How do you implement Idempotency Keys in a Go payment service?
+*   **Mechanism**: The client sends a UUID header `X-Idempotency-Key`. 
+*   **Go Logic**: The HTTP handler checks Redis `SETNX {key} "processing"`. If it fails (key exists), return 409 Conflict. Once payment succeeds, update Redis `SET {key} "success"`. If the client retries, intercept the key, see "success", and return 200 OK immediately without charging the card again.
+
+### 137. How would you design a distributed lock mechanism in Go using Redis?
+*   **Core Concept**: Ensure only one instance of a microservice runs a specific task (e.g., cron job).
+*   **Implementation**: Use the Redlock algorithm (or `go-redis/redislock`). The Go service sends `SET my_lock my_uuid NX PX 30000`. If successful, it owns the lock. To release, it uses a Lua script to ensure it only deletes the lock if the value matches `my_uuid`.
+
+### 138. What is the `go.work` (Workspace) feature, and when should you use it?
+*   **Core Concept**: Introduced in Go 1.18, `go.work` allows you to work with multiple Go modules locally simultaneously without editing `go.mod` `replace` directives.
+*   **Usage**: Useful in monorepos or when developing a library and a microservice side-by-side. The Go toolchain uses `go.work` to resolve imports from the local file system.
+
+### 139. How do you securely handle major version updates (e.g., v1 to v2) in a Go module?
+*   **Semantic Import Versioning**: You must update the module path in `go.mod` to include `/v2` (e.g., `module github.com/user/pkg/v2`).
+*   **Code Updates**: All internal imports within the package must also be updated to append `/v2`. This allows consumers to import both `v1` and `v2` of your library concurrently during migration.
+
+### 140. How do you mock an external HTTP API dependency effectively in Go tests?
+*   **Standard**: Do not use massive interface mocks for external APIs. Use `net/http/httptest.NewServer`.
+*   **Implementation**: Spin up an `httptest.Server` that returns hardcoded JSON responses. Point your Go HTTP client to the `httptest.Server.URL` instead of the production API. This tests the actual network stack, serialization, and timeouts.
+
+### 141. What are Go build tags (`//go:build`) and how do you use them for testing?
+*   **Core Concept**: Compiler directives that include or exclude files from the build process.
+*   **Usage**: Put `//go:build integration` at the top of integration test files. Run unit tests with `go test ./...` (fast). Run integration tests via CI using `go test -tags=integration ./...` (slower, hits DBs).
+
+### 142. Explain how to detect and fix race conditions in tests.
+*   **Detection**: Always run tests in CI with the race detector flag: `go test -race ./...`.
+*   **Fixing**: The race detector logs the exact file/line where concurrent reads/writes occurred. Fix by synchronizing memory access using `sync.Mutex`, `sync.RWMutex`, or passing data via channels instead of sharing pointers.
+
+### 143. How do you implement secure, signed JWT tokens for API authentication in Go?
+*   **Standard**: Use `golang-jwt/jwt/v5`.
+*   **Process**: Create a struct embedding `jwt.RegisteredClaims`. Sign the token using `jwt.NewWithClaims(jwt.SigningMethodHS256, claims)` and your secret key. In middleware, parse and validate the signature and the `exp` (expiration) timestamp before setting the user ID in the request context.
+
+### 144. What are the best practices for structuring API routing (net/http 1.22 enhancements)?
+*   **Enhancements**: Go 1.22 upgraded the standard `*http.ServeMux` to support HTTP methods and path wildcards.
+*   **Usage**: You no longer need heavy routers like Gorilla Mux. You can write: `mux.HandleFunc("GET /users/{id}", handleUser)`. Use `r.PathValue("id")` inside the handler to extract the wildcard.
+
+### 145. How do you securely handle CORS (Cross-Origin Resource Sharing) in Go APIs?
+*   **Concept**: Browsers send a preflight `OPTIONS` request before making cross-domain API calls.
+*   **Implementation**: Use a middleware like `rs/cors`. Explicitly allow specific origins (`AllowedOrigins: []string{"https://myapp.com"}`), specific headers (Authorization, Content-Type), and specific methods (GET, POST). Never use `AllowAll` in production.
+
+### 146. Explain pagination strategies (Cursor vs. Offset) and how to implement them in a Go REST API.
+*   **Offset Pagination**: `LIMIT 10 OFFSET 20`. Easy, but gets extremely slow on large tables (DB must scan all skipped rows). Fails if data is inserted/deleted between page clicks.
+*   **Cursor Pagination (Seek Method)**: Use a unique, sequential column (e.g., ID or Timestamp). `WHERE id > {last_seen_id} LIMIT 10`. O(1) index lookup. Return `next_cursor` in the JSON response. Always prefer this for infinite scrolling.
+
+### 147. How does Go 1.22 fix the `for` loop variable scoping gotcha?
+*   **The Old Problem (<1.22)**: Loop variables (`for _, v := range items`) shared the same memory address across iterations. Spawning a goroutine or taking a pointer of `v` inside the loop resulted in all operations referencing the *last* element.
+*   **The Fix**: In Go 1.22+, loop variables are explicitly re-instantiated on every iteration. You no longer need to write `v := v` inside the loop before spawning a goroutine.
+
+### 148. What are standard iterators (the `iter` package) introduced in Go 1.23?
+*   **Core Concept**: A standard way to loop over custom data structures using the native `for range` loop.
+*   **Implementation**: Go 1.23 standardizes `iter.Seq` (a function type that yields values). If a custom Tree struct implements `func (t *Tree) InOrder() iter.Seq[int]`, you can natively loop over it: `for val := range tree.InOrder() { ... }`.
+
+### 149. How do you implement database connection retry mechanisms with exponential backoff?
+*   **Tooling**: Use `cenkalti/backoff/v4`.
+*   **Implementation**: Wrap the `db.Ping()` or `pgxpool.New()` initialization call inside a backoff retry loop. If it fails (e.g., DB container is still booting), wait 1s, then 2s, then 4s, up to a max timeout, before fatally crashing the service.
+
+### 150. What is the difference between Optimistic and Pessimistic Locking in Go/SQL?
+*   **Pessimistic**: Lock the row so nobody else can read/write it. `SELECT * FROM accounts WHERE id=1 FOR UPDATE`. Use inside a DB transaction.
+*   **Optimistic**: Don't lock. Add a `version` column. `UPDATE accounts SET balance=50, version=2 WHERE id=1 AND version=1`. If `RowsAffected == 0`, another request updated it first. Retry the logic in Go.
+
+### 151. How do you handle database schema migrations gracefully in Go?
+*   **Standard**: Use `golang-migrate/migrate`.
+*   **Execution**: Store raw SQL files (e.g., `001_init.up.sql`, `001_init.down.sql`) in your repo. Embed them into the Go binary using the `//go:embed` directive. On server boot (before starting the HTTP listener), run `migrate.Up()`.
+
+### 152. How do you export custom Prometheus metrics in a Go application?
+*   **Implementation**: Import `github.com/prometheus/client_golang/prometheus`.
+*   **Usage**: Create a `prometheus.NewCounter` (for total requests) or `prometheus.NewHistogram` (for API latencies). Register them with `prometheus.MustRegister()`. Expose an HTTP endpoint `/metrics` using `promhttp.Handler()` for the Prometheus server to scrape.
+
+### 153. What is the standard way to correlate logs with traces across multiple microservices?
+*   **Core Concept**: Combining `slog` with OpenTelemetry.
+*   **Mechanism**: The incoming request provides a Trace ID. Store it in the `context.Context`. Write a custom `slog.Handler` (or use a library) that intercepts all log calls, extracts the Trace ID from the passed context, and automatically appends `"trace_id": "xyz"` to the JSON log output.
+
+### 154. How do you profile a Go service running in a locked-down production environment?
+*   **Standard Practice**: Start the `net/http/pprof` handler on an internal administrative port (e.g., `8081`), not the public port (`8080`).
+*   **Access**: Use Kubernetes port-forwarding (`kubectl port-forward svc/my-service 8081:8081`) to securely access the endpoints from your local machine, then run `go tool pprof http://localhost:8081/debug/pprof/profile` to collect 30 seconds of CPU samples.
+
+### 155. Why is graceful shutdown critical for zero-downtime Kubernetes deployments?
+*   **Problem**: When K8s scales down a pod, it sends a `SIGTERM` and immediately stops routing new traffic to it. If the Go process instantly exits, in-flight HTTP requests or database writes are abruptly killed.
+*   **Solution**: Intercept `SIGTERM`. Call `http.Server.Shutdown(ctx)`, which stops accepting *new* connections but waits for existing connections to finish. Only exit the main function after `Shutdown()` returns or the timeout expires.
+
+### 156. How do you design an API to prevent brute force attacks on the login endpoint?
+*   **Implementation**: Use a Redis-backed rate limiter on the `/login` route. Implement a Token Bucket algorithm that allows 5 attempts per minute per IP or User ID. Return `429 Too Many Requests` when exceeded. Also, ensure password hashing uses adaptive algorithms like `bcrypt` or `argon2id` to make guessing computationally expensive.
+
+### 157. What is the Outbox Pattern and how do you implement it in Go?
+*   **Problem**: You need to save a User to Postgres and publish an event to Kafka. Doing both sequentially can fail halfway, causing data inconsistency.
+*   **Solution**: Open a Postgres transaction. Insert the User into the `users` table. Insert the event payload into an `outbox` table. Commit the transaction (atomic). A separate background Go goroutine polls the `outbox` table, publishes to Kafka, and deletes the row.
