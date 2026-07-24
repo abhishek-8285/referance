@@ -7,6 +7,20 @@
 
 ---
 
+## 📚 Study Modules & Deep-Dive Reference Index
+
+| Category | Study Guides & Deep-Dives |
+| :--- | :--- |
+| **Go Engineering** | - [Go Top 100 Interview Q&A](file:///home/abhishek/Desktop/referance/golang/golang_top_100_interview_questions.md)<br>- [Go Design Patterns](file:///home/abhishek/Desktop/referance/golang/go_design_patterns.md)<br>- [Go 1.22/1.23 Features & Best Practices](file:///home/abhishek/Desktop/referance/golang/go_latest_features_and_best_practices.md) |
+| **Low-Level Design (LLD)** | - [LLD Concurrency & Thread Safety](file:///home/abhishek/Desktop/referance/lld/concurrency.md)<br>- [LLD Real-World Scenarios](file:///home/abhishek/Desktop/referance/lld/real_world_scenarios.md) |
+| **High-Level Design (HLD)** | - [Foundational HLD Deep Dive](file:///home/abhishek/Desktop/referance/system_design/foundational_hld_deep_dive.md)<br>- [AI System Design Deep Dive](file:///home/abhishek/Desktop/referance/system_design/ai_system_design_deep_dive.md)<br>- [Microservices Architecture](file:///home/abhishek/Desktop/referance/architecture/microservices_architecture.md) |
+| **Data & Messaging** | - [PostgreSQL Deep Dive](file:///home/abhishek/Desktop/referance/databases/postgres/postgresql_deep_dive.md)<br>- [Kafka Deep Dive](file:///home/abhishek/Desktop/referance/message_brokers/kafka/kafka_deep_dive.md) |
+| **DevOps & CI/CD** | - [GitHub Actions & CI/CD Pipelines](file:///home/abhishek/Desktop/referance/ci_cd/github_actions_guide.md) |
+| **AI Engineering & LLMs** | - [AI Overview for Backend SDEs](file:///home/abhishek/Desktop/referance/ai/ai_for_sde.md)<br>- [LLM Fundamentals](file:///home/abhishek/Desktop/referance/llm/llm_fundamentals_deep_dive.md)<br>- [RAG Deep Dive](file:///home/abhishek/Desktop/referance/rag/rag_deep_dive.md)<br>- [Agentic AI Deep Dive](file:///home/abhishek/Desktop/referance/agentic_ai/agentic_ai_deep_dive.md)<br>- [Vector DBs & Embeddings](file:///home/abhishek/Desktop/referance/vector_db/vector_db_deep_dive.md)<br>- [LLMOps & Evals](file:///home/abhishek/Desktop/referance/llmops/llmops_deep_dive.md)<br>- [Prompt Engineering](file:///home/abhishek/Desktop/referance/prompt_engineering/prompt_engineering_deep_dive.md)<br>- [MCP & A2A Protocols](file:///home/abhishek/Desktop/referance/mcp/mcp_a2a_deep_dive.md) |
+| **DSA & Projects** | - [DSA Masterlist](file:///home/abhishek/Desktop/referance/dsa/dsa_masterlist.md)<br>- [Project 1: Task Manager](file:///home/abhishek/Desktop/referance/projects/project_1_task_manager.md)<br>- [Project 2: Event Pipeline](file:///home/abhishek/Desktop/referance/projects/project_2_event_pipeline.md)<br>- [Project 3: URL Shortener](file:///home/abhishek/Desktop/referance/projects/project_3_url_shortener.md)<br>- [Project 4: E-Commerce](file:///home/abhishek/Desktop/referance/projects/project_4_java_ecommerce.md) |
+
+---
+
 ## Retention Framework (Use Daily)
 
 | Technique             | How                                                        | When                          |
