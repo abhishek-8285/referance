@@ -19,6 +19,41 @@
 | **DevOps & CI/CD** | - [GitHub Actions & CI/CD Pipelines](file:///home/abhishek/Desktop/referance/ci_cd/github_actions_guide.md) |
 | **AI Engineering & LLMs** | - [AI Overview for Backend SDEs](file:///home/abhishek/Desktop/referance/ai/ai_for_sde.md)<br>- [LLM Fundamentals](file:///home/abhishek/Desktop/referance/llm/llm_fundamentals_deep_dive.md)<br>- [RAG Deep Dive](file:///home/abhishek/Desktop/referance/rag/rag_deep_dive.md)<br>- [Agentic AI Deep Dive](file:///home/abhishek/Desktop/referance/agentic_ai/agentic_ai_deep_dive.md)<br>- [Vector DBs & Embeddings](file:///home/abhishek/Desktop/referance/vector_db/vector_db_deep_dive.md)<br>- [LLMOps & Evals](file:///home/abhishek/Desktop/referance/llmops/llmops_deep_dive.md)<br>- [Prompt Engineering](file:///home/abhishek/Desktop/referance/prompt_engineering/prompt_engineering_deep_dive.md)<br>- [MCP & A2A Protocols](file:///home/abhishek/Desktop/referance/mcp/mcp_a2a_deep_dive.md) |
 | **DSA & Projects** | - [DSA Masterlist](file:///home/abhishek/Desktop/referance/dsa/dsa_masterlist.md)<br>- [Project 1: Task Manager](file:///home/abhishek/Desktop/referance/projects/project_1_task_manager.md)<br>- [Project 2: Event Pipeline](file:///home/abhishek/Desktop/referance/projects/project_2_event_pipeline.md)<br>- [Project 3: URL Shortener](file:///home/abhishek/Desktop/referance/projects/project_3_url_shortener.md)<br>- [Project 4: E-Commerce](file:///home/abhishek/Desktop/referance/projects/project_4_java_ecommerce.md) |
+| **Meta & Blueprint** | - [Repository Blueprint](file:///home/abhishek/Desktop/referance/repo_blueprint.md) |
+
+---
+
+## 🗺️ Master Weekly Execution Roadmap (All 24 Study Files Mapped)
+
+To ensure maximum retention and zero guesswork, here is how all reference guides map to your **22-Week Study Schedule**:
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                                DAILY ROUTINE (3 Hours)                           │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ 1. [45 min] Deep-Dive Reading  ──► Open the assigned Markdown Guide              │
+│ 2. [75 min] Hands-On Lab        ──► Type code/SQL/bash, test & execute locally   │
+│ 3. [45 min] Daily LLD / DSA     ──► Solve 1 LLD pattern or DSA problem           │
+│ 4. [15 min] Active Recall Dump  ──► Blank page summary & flashcards              │
+└──────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 🗓️ Phase-by-Phase Roadmap
+
+| Phase & Weeks | Focus Module | Primary Reference File(s) to Study | Hands-on Deliverable / Target |
+| :--- | :--- | :--- | :--- |
+| **Phase 1: W1–W3** | Linux, Bash & Git | `backend_engineer_study_plan.md` | System CLI scripts & Git pre-commit hooks |
+| **Phase 2: W4–W5** | Go Core & Patterns | - [Go Top 100 Q&A](file:///home/abhishek/Desktop/referance/golang/golang_top_100_interview_questions.md)<br>- [Go Design Patterns](file:///home/abhishek/Desktop/referance/golang/go_design_patterns.md) | Task Manager domain & interface layer |
+| **Phase 2: W6** | Go Concurrency & LLD | - [LLD Concurrency](file:///home/abhishek/Desktop/referance/lld/concurrency.md)<br>- [Go 1.22/1.23 Features](file:///home/abhishek/Desktop/referance/golang/go_latest_features_and_best_practices.md) | Thread-Safe Worker Pool & Cache with TTL |
+| **Phase 2: W7–W8** | HTTP, Modules & Postgres | - [Go Modules & HTTP Hardening](file:///home/abhishek/Desktop/referance/golang/go_modules_and_http_hardening.md)<br>- [PostgreSQL Deep Dive](file:///home/abhishek/Desktop/referance/databases/postgres/postgresql_deep_dive.md) | Gin REST API backed by `pgxpool` & `sqlc` |
+| **Phase 2: W9** | Testing & Hardening | - [Advanced Testing Patterns](file:///home/abhishek/Desktop/referance/testing/go_testing_deep_dive.md)<br>- [gRPC & Protobuf](file:///home/abhishek/Desktop/referance/grpc/grpc_deep_dive.md) | Testcontainers integration tests & gRPC endpoints |
+| **Phase 3: W10–W13** | Redis, Kafka & Microservices | - [Kafka Deep Dive](file:///home/abhishek/Desktop/referance/message_brokers/kafka/kafka_deep_dive.md)<br>- [Microservices Architecture](file:///home/abhishek/Desktop/referance/architecture/microservices_architecture.md) | Event-Driven Notification Service + Kafka |
+| **Phase 3: W14–W16** | Docker, K8s & CI/CD | - [GitHub Actions & CI/CD](file:///home/abhishek/Desktop/referance/ci_cd/github_actions_guide.md) | Multi-stage Docker build & K8s deployment pipeline |
+| **Phase 4: W17–W18** | Networking & Foundational HLD | - [Foundational HLD Deep Dive](file:///home/abhishek/Desktop/referance/system_design/foundational_hld_deep_dive.md) | High-Level Design for URL Shortener & Feed System |
+| **Phase 4: W19** | Low-Level Design Sprint | - [LLD Real-World Scenarios](file:///home/abhishek/Desktop/referance/lld/real_world_scenarios.md) | 60-min timed code: Rate Limiter & Parking Lot |
+| **Phase 4: W20** | AI Overview & Prompt Eng | - [AI Overview for Backend SDEs](file:///home/abhishek/Desktop/referance/ai/ai_for_sde.md)<br>- [Prompt Engineering](file:///home/abhishek/Desktop/referance/prompt_engineering/prompt_engineering_deep_dive.md) | Robust JSON API wrapper with XML injection defense |
+| **Phase 5: W21** | Observability & AI Systems | - [Prometheus Metrics](file:///home/abhishek/Desktop/referance/observability/prometheus_metrics_guide.md)<br>- [AI System Design](file:///home/abhishek/Desktop/referance/system_design/ai_system_design_deep_dive.md) | Prometheus HTTP latency middleware & SSE streaming gateway |
+| **Phase 5: W22** | Advanced AI & Job Ready | - [LLM Fundamentals](file:///home/abhishek/Desktop/referance/llm/llm_fundamentals_deep_dive.md)<br>- [RAG Deep Dive](file:///home/abhishek/Desktop/referance/rag/rag_deep_dive.md)<br>- [Agentic AI](file:///home/abhishek/Desktop/referance/agentic_ai/agentic_ai_deep_dive.md)<br>- [Vector DBs](file:///home/abhishek/Desktop/referance/vector_db/vector_db_deep_dive.md)<br>- [LLMOps](file:///home/abhishek/Desktop/referance/llmops/llmops_deep_dive.md)<br>- [MCP Protocols](file:///home/abhishek/Desktop/referance/mcp/mcp_a2a_deep_dive.md) | **🎯 FULL JOB READY — Start applying for Go & AI Backend roles** |
 
 ---
 
